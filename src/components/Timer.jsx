@@ -27,6 +27,13 @@ export default function Timer() {
     return () => cancelAnimationFrame(id);
   }, [start]);
 
+  // another tab saved or deleted times
+  useEffect(() => {
+    const onStorage = (e) => { if (e.key === null || e.key === 'rubiks-cube:times') setTimes(cleanTimes(store.read([]))); };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   // the clock's place on screen decides whether space starts it
   useEffect(() => {
     timerPresence.clock = clockRef.current;
@@ -47,11 +54,7 @@ export default function Timer() {
     setStart(null);
     setLast(ms);
     if (!isRealisticTime(ms)) return; // a timer left running for a day is not a solve
-    setTimes((old) => {
-      const next = [...old, ms].slice(-50);
-      store.write(next);
-      return next;
-    });
+    setTimes(store.update((old) => [...cleanTimes(old), ms].slice(-50)));
     setScramble(randomScramble(20).join(' '));
   }, [start]);
 

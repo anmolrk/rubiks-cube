@@ -48,3 +48,33 @@ test('times of 24 hours or more are dropped, so a damaged 1e99 never shows', () 
   assert.equal(isRealisticTime(day - 1), true);
   assert.equal(isRealisticTime(0), false);
 });
+
+test('average of 5: equal times, exactly 5, more than 5, and over a minute', () => {
+  assert.equal(averageOf5([4000, 4000, 4000, 4000, 4000]), 4000);
+  assert.equal(averageOf5([1000, 2000, 3000, 4000, 5000]), 3000);
+  // only the last 5 count
+  assert.equal(averageOf5([99999, 1, 1000, 2000, 3000, 4000, 5000]), 3000);
+  assert.equal(averageOf5([61000, 62000, 63000, 64000, 65000]), 63000);
+  assert.equal(formatTime(averageOf5([61000, 62000, 63000, 64000, 65000])), '1:03.00');
+  assert.equal(formatTime(3599990), '59:59.99');
+});
+
+test('full storage keeps the times in memory', () => {
+  const fake = memoryStorage();
+  const store = makeStore('t', () => fake);
+  fake.setItem = () => { throw new Error('QuotaExceededError'); };
+  store.write([1000, 2000]);
+  assert.deepEqual(store.read([]), [1000, 2000]);
+});
+
+test('two tabs: a time saved in one tab is not lost when the other saves', () => {
+  const shared = memoryStorage();
+  const tabA = makeStore('t', () => shared);
+  const tabB = makeStore('t', () => shared);
+  assert.deepEqual(tabA.read([]), []);
+  assert.deepEqual(tabB.read([]), []);
+  tabA.update((old) => [...old, 1000]);
+  tabB.update((old) => [...old, 2000]);
+  assert.deepEqual(makeStore('t', () => shared).read([]), [1000, 2000]);
+  assert.deepEqual(tabA.read([]), [1000, 2000]);
+});

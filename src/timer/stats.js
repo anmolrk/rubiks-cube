@@ -17,10 +17,13 @@ export function formatTime(ms) {
   return min ? `${min}:${String(sec).padStart(2, '0')}.${rest}` : `${sec}.${rest}`;
 }
 
-/** localStorage that keeps working in memory if storage is blocked (private mode, iframes). */
+/** localStorage that keeps working in memory if storage is blocked (private mode, iframes) or full.
+    Storage is read again each time, so two tabs see each other's changes; update() reads,
+    changes and writes in one step, so one tab never overwrites what the other just saved. */
 export function makeStore(key, getStorage = () => globalThis.localStorage) {
   let memory = null;
   let storage = null;
+  let ahead = false; // the last write did not reach storage: memory is newer
   try {
     storage = getStorage();
     const probe = `${key}:probe`;
@@ -29,21 +32,32 @@ export function makeStore(key, getStorage = () => globalThis.localStorage) {
   } catch {
     storage = null;
   }
-  return {
+  const store = {
     persistent: Boolean(storage),
     read(fallback) {
-      if (memory) return memory;
-      try {
-        const raw = storage?.getItem(key);
-        if (raw) return (memory = JSON.parse(raw));
-      } catch { /* ignore broken or blocked storage */ }
-      return fallback;
+      if (storage && !ahead) {
+        try {
+          const raw = storage.getItem(key);
+          if (raw) return (memory = JSON.parse(raw));
+        } catch { /* ignore broken or blocked storage */ }
+      }
+      return memory ?? fallback;
     },
     write(value) {
       memory = value;
-      try { storage?.setItem(key, JSON.stringify(value)); } catch { /* keep it in memory */ }
+      try {
+        if (storage) { storage.setItem(key, JSON.stringify(value)); ahead = false; }
+      } catch {
+        ahead = true; // full: keep it in memory
+      }
+    },
+    update(change, fallback = []) {
+      const next = change(store.read(fallback));
+      store.write(next);
+      return next;
     },
   };
+  return store;
 }
 
 const DAY = 24 * 60 * 60 * 1000;
