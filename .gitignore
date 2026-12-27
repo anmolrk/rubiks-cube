@@ -9,3 +9,5 @@ dist/
 # local AI files, never committed
 CLAUDE.md
 .claude/
+test-results/
+playwright-report/
