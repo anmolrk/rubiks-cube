@@ -1,11 +1,14 @@
-// "Enter my own cube": an unfolded cube to paint with a colour palette.
+// "Enter my own cube": an unfolded cube to paint with a colour palette, or a camera scan
+// that ends here with its result filled in and the doubtful stickers marked.
 // Wide screens paint straight onto the net. Narrow screens tap a face in the net
 // and paint it larger below, so every sticker stays at least 44px.
 
 import { useEffect, useRef, useState } from 'react';
 import { FACES, SOLVED, COLOR_NAME, FACE_NAME } from '../cube/model.js';
 import { validateCube } from '../cube/validate.js';
+import { findSideTurnFix } from '../scan/fix.js';
 import { Icon } from './Icon.jsx';
+import CameraScan from './CameraScan.jsx';
 
 const CENTRES = new Set([4, 13, 22, 31, 40, 49]);
 const KEY_TO_FACE = { w: 'U', r: 'R', g: 'F', y: 'D', o: 'L', b: 'B' };
@@ -31,23 +34,25 @@ function useNarrow() {
   return narrow;
 }
 
-function stickerLabel(i, letter) {
+const TURN_WORDS = { 1: 'a quarter turn clockwise', 2: 'half a turn', 3: 'a quarter turn counterclockwise' };
+
+function stickerLabel(i, letter, unsure) {
   const face = FACES[Math.floor(i / 9)];
   const r = Math.floor((i % 9) / 3) + 1;
   const c = (i % 3) + 1;
   const colour = letter === '.' ? 'empty' : COLOR_NAME[letter];
   const lock = CENTRES.has(i) ? ', centre, fixed' : '';
-  return `${FACE_NAME[face]} face, row ${r}, column ${c}: ${colour}${lock}`;
+  return `${FACE_NAME[face]} face, row ${r}, column ${c}: ${colour}${lock}${unsure ? ', not sure, please check' : ''}`;
 }
 
-function Face({ face, draft, paint, interactive, big, letters, selected, onPick }) {
+function Face({ face, draft, paint, interactive, big, letters, selected, onPick, unsure }) {
   const start = FACES.indexOf(face) * 9;
   const cells = draft.slice(start, start + 9);
   const grid = (
     <span className="ed-grid" aria-hidden={interactive ? undefined : 'true'}>
       {cells.map((l, k) => {
         const i = start + k;
-        const cls = `ed-st st-${l === '.' ? 'empty' : l}${CENTRES.has(i) ? ' is-centre' : ''}`;
+        const cls = `ed-st st-${l === '.' ? 'empty' : l}${CENTRES.has(i) ? ' is-centre' : ''}${unsure?.has(i) ? ' is-unsure' : ''}`;
         const text = letters && l !== '.' ? { U: 'W', R: 'R', F: 'G', D: 'Y', L: 'O', B: 'B' }[l] : null;
         if (!interactive) return <span key={i} className={cls}>{text}</span>;
         return (
@@ -55,7 +60,7 @@ function Face({ face, draft, paint, interactive, big, letters, selected, onPick 
             key={i}
             type="button"
             className={cls}
-            aria-label={stickerLabel(i, l)}
+            aria-label={stickerLabel(i, l, unsure?.has(i))}
             aria-disabled={CENTRES.has(i) || undefined}
             onClick={() => paint(i)}
             onKeyDown={(e) => {
@@ -97,6 +102,10 @@ export default function CubeEditor({ open, start, letters, onClose, onUse }) {
   const [colour, setColour] = useState('U');
   const [face, setFace] = useState('F');
   const [error, setError] = useState(null);
+  const [mode, setMode] = useState('tap'); // tap | camera
+  const [unsure, setUnsure] = useState(() => new Set());
+  const [fix, setFix] = useState(null);
+  const [note, setNote] = useState(null);
   const narrow = useNarrow();
 
   useEffect(() => {
@@ -105,6 +114,10 @@ export default function CubeEditor({ open, start, letters, onClose, onUse }) {
     if (open && !d.open) {
       setDraft(start.split(''));
       setError(null);
+      setMode('tap');
+      setUnsure(new Set());
+      setFix(null);
+      setNote(null);
       d.showModal?.();
     } else if (!open && d.open) {
       d.close();
@@ -116,9 +129,40 @@ export default function CubeEditor({ open, start, letters, onClose, onUse }) {
   const paint = (i, f = colour) => {
     if (CENTRES.has(i)) return;
     setError(null);
+    setFix(null);
+    if (unsure.has(i)) setUnsure((u) => { const n = new Set(u); n.delete(i); return n; });
     setDraft((d) => d.map((l, k) => (k === i ? (l === f && f === colour ? '.' : f) : l)));
   };
-  const reset = (to) => { setError(null); setDraft(to.split('')); };
+  const reset = (to) => { setError(null); setFix(null); setNote(null); setUnsure(new Set()); setDraft(to.split('')); };
+
+  // the camera scan ends here: fill in what it read, mark the doubtful stickers, check it
+  const scanned = ({ letters, unsure: doubtful }) => {
+    setDraft(letters.split(''));
+    setUnsure(new Set(doubtful));
+    setMode('tap');
+    const check = validateCube(letters);
+    const marked = doubtful.length
+      ? `${doubtful.length} sticker${doubtful.length === 1 ? ' is' : 's are'} marked with a dashed ring: check ${doubtful.length === 1 ? 'it' : 'them'} against your cube.`
+      : 'Check the colours against your cube.';
+    if (check.ok) {
+      setError(null);
+      setFix(null);
+      setNote(`Scan done. ${marked} Then press Use this cube.`);
+      return;
+    }
+    setNote(`Scan done. ${marked}`);
+    setError(check.message);
+    setFix(findSideTurnFix(letters));
+  };
+  const applyFix = () => {
+    setDraft(fix.cube.split(''));
+    setUnsure(new Set());
+    setFix(null);
+    setError(null);
+    setNote('Fixed. Check the colours, then press Use this cube.');
+  };
+  const fixText = fix && Object.entries(fix.turns)
+    .map(([f, t]) => `the ${FACE_NAME[f]} (${COLOR_NAME[f]}) side ${TURN_WORDS[t]}`).join(' and ');
   const clear = () => reset(SOLVED.split('').map((l, i) => (CENTRES.has(i) ? l : '.')).join(''));
 
   const submit = (e) => {
@@ -137,7 +181,7 @@ export default function CubeEditor({ open, start, letters, onClose, onUse }) {
             <h2 id="ed-title">Enter my own cube</h2>
             <p className="editor-hold">
               Hold your cube with the <strong>green centre facing you</strong> and the <strong>white centre on top</strong>.
-              Pick a colour, then tap the stickers. The centres are fixed.
+              {mode === 'tap' ? ' Pick a colour, then tap the stickers. The centres are fixed.' : ' Show the camera one side at a time.'}
             </p>
           </div>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close without changing the cube">
@@ -145,6 +189,19 @@ export default function CubeEditor({ open, start, letters, onClose, onUse }) {
           </button>
         </header>
 
+        <div className="seg ed-modes" role="radiogroup" aria-label="How to enter the cube">
+          <button type="button" role="radio" aria-checked={mode === 'tap'} className="seg-btn" onClick={() => setMode('tap')}>
+            Tap the colours
+          </button>
+          <button type="button" role="radio" aria-checked={mode === 'camera'} className="seg-btn" onClick={() => { setMode('camera'); setError(null); setNote(null); }}>
+            Use the camera
+          </button>
+        </div>
+
+        {mode === 'camera' && open && <CameraScan onDone={scanned} onCancel={() => setMode('tap')} />}
+
+        {mode === 'tap' && (<>
+        {note && <p className="editor-note" role="status">{note}</p>}
         <div className="palette" role="radiogroup" aria-label="Colour to paint">
           {FACES.map((f) => {
             const left = 9 - counts[f];
@@ -178,6 +235,7 @@ export default function CubeEditor({ open, start, letters, onClose, onUse }) {
               paint={paint}
               letters={letters}
               interactive={!narrow}
+              unsure={unsure}
               selected={narrow && face === f}
               onPick={narrow ? setFace : null}
             />
@@ -187,7 +245,7 @@ export default function CubeEditor({ open, start, letters, onClose, onUse }) {
         {narrow && (
           <div className="ed-zoom">
             <p className="ed-zoom-title"><strong>{FACE_NAME[face][0].toUpperCase() + FACE_NAME[face].slice(1)} face ({COLOR_NAME[face]} centre).</strong> {HINT[face]}</p>
-            <Face face={face} draft={draft} paint={paint} letters={letters} interactive big />
+            <Face face={face} draft={draft} paint={paint} letters={letters} unsure={unsure} interactive big />
           </div>
         )}
         {!narrow && (
@@ -197,14 +255,27 @@ export default function CubeEditor({ open, start, letters, onClose, onUse }) {
           </p>
         )}
 
-        {error && <p className="editor-error" role="alert">{error}</p>}
+        {error && (
+          <div className="editor-error" role="alert">
+            <p>{error}</p>
+            {fix && (
+              <p className="editor-fix">
+                It works if {fixText}.{' '}
+                <button type="button" className="link-btn" onClick={applyFix}>Turn it and use that</button>
+              </p>
+            )}
+          </div>
+        )}
+        </>)}
 
         <footer className="editor-actions">
-          <button type="button" className="btn btn--quiet" onClick={() => reset(SOLVED)}>Start from solved</button>
-          <button type="button" className="btn btn--quiet" onClick={clear}>Clear stickers</button>
+          {mode === 'tap' && (<>
+            <button type="button" className="btn btn--quiet" onClick={() => reset(SOLVED)}>Start from solved</button>
+            <button type="button" className="btn btn--quiet" onClick={clear}>Clear stickers</button>
+          </>)}
           <span className="editor-gap" />
           <button type="button" className="btn btn--secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn btn--primary">Use this cube</button>
+          <button type="submit" className="btn btn--primary" disabled={mode !== 'tap'}>Use this cube</button>
         </footer>
       </form>
     </dialog>

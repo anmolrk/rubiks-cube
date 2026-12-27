@@ -119,4 +119,6 @@
   --st-letter: rgba(0, 0, 0, .78);
   --st-shine: rgba(255, 255, 255, .22);
   --st-edge: rgba(0, 0, 0, .18);
+  --scan-dim: rgba(0, 0, 0, .35);    /* outside the camera grid */
+  --scan-line: rgba(255, 255, 255, .55);
 }
