@@ -67,6 +67,7 @@ export default function App() {
   const { cube, queue, solution, history } = state;
   const { search, start: startSearch, stop: stopSearch, keep: keepSearching, cancel: cancelSearch } = useSearch();
   const cubeRef = useRef(cube);
+  const editButton = useRef(null);
   cubeRef.current = cube;
   // play by itself once the search ends, unless Play was pressed first
   const autoplay = useRef(null);
@@ -302,7 +303,7 @@ export default function App() {
               <button type="button" className="btn btn--primary btn--lg" onClick={solve} disabled={busy} aria-describedby="solver-state">
                 {busy ? 'Solving...' : 'Solve it'}
               </button>
-              <button type="button" className="btn btn--secondary btn--lg" onClick={openEditor}>
+              <button type="button" className="btn btn--secondary btn--lg" onClick={openEditor} ref={editButton}>
                 <Icon name="edit" /> Enter my own cube
               </button>
             </div>
@@ -385,6 +386,7 @@ export default function App() {
         start={cube}
         letters={letters}
         onClose={() => setEditing(false)}
+        returnTo={editButton}
         onUse={useOwnCube}
       />
     </div>

@@ -96,7 +96,7 @@ function Face({ face, draft, paint, interactive, big, letters, selected, onPick,
   );
 }
 
-export default function CubeEditor({ open, start, letters, onClose, onUse }) {
+export default function CubeEditor({ open, start, letters, onClose, onUse, returnTo }) {
   const ref = useRef(null);
   const [draft, setDraft] = useState(start.split(''));
   const [colour, setColour] = useState('U');
@@ -108,10 +108,14 @@ export default function CubeEditor({ open, start, letters, onClose, onUse }) {
   const [note, setNote] = useState(null);
   const narrow = useNarrow();
 
+  // when it closes, focus goes back to the button that opened it (Safari does not focus
+  // clicked buttons, so the dialog cannot do that by itself there)
+  const wasOpen = useRef(false);
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
     if (open && !d.open) {
+      wasOpen.current = true;
       setDraft(start.split(''));
       setError(null);
       setMode('tap');
@@ -119,10 +123,14 @@ export default function CubeEditor({ open, start, letters, onClose, onUse }) {
       setFix(null);
       setNote(null);
       d.showModal?.();
-    } else if (!open && d.open) {
-      d.close();
+    } else if (!open) {
+      if (d.open) d.close();
+      if (wasOpen.current) {
+        wasOpen.current = false;
+        returnTo?.current?.focus();
+      }
     }
-  }, [open, start]);
+  }, [open, start, returnTo]);
 
   const counts = Object.fromEntries(FACES.map((f) => [f, draft.filter((l) => l === f).length]));
 
