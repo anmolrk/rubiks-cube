@@ -41,7 +41,7 @@ https://cube.anmolraj.workers.dev/#theme=dark&bg=ocean&embed=1
 
 - `theme`: `light` or `dark`. Without it, the system setting is used.
 - `bg`: `warm` (default), `green`, `ocean` or `dusk`, the four portfolio palettes.
-- `embed=1` hides the page's own header.
+- `embed=1` hides the page's own header (with "← Lab" and "by Anmol Raj") and its footer (the portfolio's footer).
 
 Other values are ignored. All colours live in [src/styles/colors.css](src/styles/colors.css).
 

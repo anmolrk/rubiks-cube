@@ -7,6 +7,8 @@ import SearchPanel from './components/SearchPanel.jsx';
 import CubeEditor from './components/CubeEditor.jsx';
 import Timer from './components/Timer.jsx';
 import HowItWorks from './components/HowItWorks.jsx';
+import SiteFooter from './components/SiteFooter.jsx';
+import { LAB_URL, PORTFOLIO_URL, REPO_URL } from './site.js';
 import { Icon } from './components/Icon.jsx';
 import { useCube } from './useCube.js';
 import { useSearch } from './useSearch.js';
@@ -18,7 +20,6 @@ import { makeStore } from './timer/stats.js';
 import { timerPresence } from './timer/presence.js';
 import { watchTheme } from './theme.js';
 
-const REPO = 'https://github.com/anmolrk/rubiks-cube';
 const prefs = makeStore('rubiks-cube:letters');
 const TURN_MS = 230;
 const SCRAMBLE_MS = 75;
@@ -264,14 +265,18 @@ export default function App() {
       <a className="skip" href="#main">Skip to the cube</a>
       {!embed && (
         <header className="top">
-          <a className="brand" href="#main">
-            <span className="brand-mark" aria-hidden="true" />
-            Rubik&apos;s Cube Solver
-          </a>
+          <div className="top-l">
+            <a className="top-back" href={LAB_URL}><span aria-hidden="true">←</span> Lab</a>
+            <a className="brand" href="#main">
+              <span className="brand-mark" aria-hidden="true" />
+              Rubik&apos;s Cube Solver
+            </a>
+            <a className="top-by" href={PORTFOLIO_URL}>by Anmol Raj</a>
+          </div>
           <nav className="top-nav" aria-label="Sections">
             <a href="#timer">Timer</a>
             <a href="#how">How it works</a>
-            <a href={REPO} target="_blank" rel="noreferrer" className="top-code">
+            <a href={REPO_URL} className="top-code">
               <Icon name="github" /><span>Code</span>
             </a>
           </nav>
@@ -368,16 +373,10 @@ export default function App() {
         </section>
 
         <Timer />
-        <HowItWorks cube={cube} />
+        <HowItWorks cube={cube} embed={embed} />
       </main>
 
-      <footer className="foot">
-        <p>
-          Solving by <a href="https://github.com/ldez/cubejs" target="_blank" rel="noreferrer">cubejs</a> (MIT).{' '}
-          <a href={REPO} target="_blank" rel="noreferrer">Source code</a>.{' '}
-          <a href="https://github.com/anmolrk/RubikCubeSolver" target="_blank" rel="noreferrer">The first, Python version</a>.
-        </p>
-      </footer>
+      {!embed && <SiteFooter />}
 
       <p className="sr-only" aria-live="polite">{announce}</p>
 

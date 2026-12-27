@@ -1,9 +1,10 @@
 import { FACES, COLOR_NAME, FACE_NAME } from '../cube/model.js';
+import { CUBEJS_URL as CUBEJS, PYTHON_REPO_URL as PYTHON_REPO } from '../site.js';
 
-const PYTHON_REPO = 'https://github.com/anmolrk/RubikCubeSolver';
-const CUBEJS = 'https://github.com/ldez/cubejs';
-
-export default function HowItWorks({ cube }) {
+export default function HowItWorks({ cube, embed }) {
+  // links open in the same tab; inside the portfolio's frame (#embed=1) GitHub cannot be shown in
+  // the frame, so there they open a new tab (the frame allows popups, not leaving the page)
+  const out = embed ? { target: '_blank', rel: 'noreferrer' } : {};
   return (
     <section className="section" id="how" aria-labelledby="how-title">
       <div className="section-head">
@@ -67,10 +68,10 @@ export default function HowItWorks({ cube }) {
         <p>
           The first version was a Python desktop app with colour input, move buttons, the kociemba solver and a timer.
           This one keeps those ideas and runs in the browser.{' '}
-          <a href={PYTHON_REPO} target="_blank" rel="noreferrer">See the Python version on GitHub</a>.
+          <a href={PYTHON_REPO} {...out}>See the Python version on GitHub</a>.
         </p>
         <p>
-          Solving is done by <a href={CUBEJS} target="_blank" rel="noreferrer">cubejs</a> 1.3.2, a JavaScript version
+          Solving is done by <a href={CUBEJS} {...out}>cubejs</a> 1.3.2, a JavaScript version
           of the two-phase method by Petri Lehtinen and Ludovic Fernandez, used under the MIT licence.
         </p>
       </div>

@@ -73,16 +73,32 @@ main:focus, main:focus-visible { outline: none; }
     linear-gradient(var(--st-D) 0 0) 100% 100% / 50% 50% no-repeat;
   border: 3px solid var(--cube-body); box-shadow: inset 0 0 0 1.5px var(--cube-body);
 }
-.top-nav { display: flex; align-items: center; gap: 4px; }
+.top-l { display: flex; align-items: center; gap: 14px; }
+.top-back {
+  display: inline-flex; align-items: center; gap: 4px; min-height: var(--hit); padding: 0 12px 0 0; flex: none;
+  font-size: 13.5px; font-weight: 500; color: var(--text-muted); text-decoration: none; white-space: nowrap;
+  border-right: 1px solid var(--border-strong);
+}
+.top-back:hover { color: var(--heading); }
+.top-by { display: inline-flex; align-items: center; min-height: var(--hit); font-size: 13px; color: var(--text-muted); text-decoration: none; white-space: nowrap; }
+.top-by:hover { color: var(--accent-ink); text-decoration: underline; }
+.brand { white-space: nowrap; }
+.top-nav { display: flex; align-items: center; gap: 4px; flex: none; }
 .top-nav a {
   display: inline-flex; align-items: center; gap: 6px; min-height: var(--hit); padding: 0 12px; border-radius: var(--r-pill);
   font-weight: 500; font-size: 14px; color: var(--text); text-decoration: none;
 }
 .top-nav a:hover { background: var(--accent-soft); color: var(--heading); }
 .top-code { border: 1px solid var(--border-strong); }
-@media (max-width: 520px) {
+/* When the header runs out of room, in this order: "by Anmol Raj", then Timer and How it works
+   (and "by Anmol Raj" fits again), then "by Anmol Raj", the word Code, the small cube.
+   "← Lab" and the title always stay. Widths measured: tests in e2e/site.spec.js. */
+@media (max-width: 600px) {
   .top-nav a:not(.top-code) { display: none; }
 }
+@media (min-width: 601px) and (max-width: 719px), (max-width: 499px) { .top-by { display: none; } }
+@media (max-width: 399px) { .top-code span { display: none; } .top-code { padding: 0 11px; } }
+@media (max-width: 349px) { .brand-mark { display: none; } }
 [data-embed='1'] main { padding-top: 8px; }
 
 /* ── Hero ── */
@@ -293,7 +309,26 @@ h1, .headline-sizer { margin-top: 8px; font-size: clamp(30px, 5vw, 50px); font-w
 .facelets { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 10px 12px; border-radius: var(--r); background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; color: var(--heading); word-break: break-all; }
 .how-origin { margin-top: 18px; padding: 22px; display: grid; gap: 10px; background: var(--band); }
 
-.foot { width: 100%; max-width: var(--page); margin: 48px auto 0; padding: 24px var(--gutter) 32px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-muted); }
+/* ── Footer: the portfolio's layout and spacing, in this page's colours (hidden with #embed=1) ── */
+.foot {
+  width: 100%; max-width: var(--page); margin: 40px auto 0; padding: 28px var(--gutter) calc(28px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border); display: grid; gap: 16px;
+}
+.foot-in { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; font-size: 13.5px; color: var(--text-muted); }
+.foot-l { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; min-width: 0; }
+.foot-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; color: var(--heading); text-decoration: none; white-space: nowrap; }
+.foot-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+.foot-link { color: var(--text-muted); text-decoration: none; overflow-wrap: anywhere; }
+.foot-link:hover { color: var(--accent-ink); text-decoration: underline; }
+.socials { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+.social {
+  display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  border: 1px solid var(--border-strong); color: var(--heading); transition: background-color .15s, border-color .15s;
+}
+.social:hover, .social:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
+.social svg { width: 18px; height: 18px; }
+@media (pointer: coarse) { .social { width: var(--hit); height: var(--hit); } }
+.foot-credits { font-size: 13px; color: var(--text-muted); }
 
 /* ── Editor dialog ── */
 .editor {
