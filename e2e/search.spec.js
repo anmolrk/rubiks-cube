@@ -145,3 +145,55 @@ test('no extra workers after 20 solves', async ({ page }) => {
   const cores = await page.evaluate(() => navigator.hardwareConcurrency);
   expect(before).toBe(1 + Math.max(1, Math.min(8, cores - 1)));
 });
+
+// Holds back every answer of the search workers for window.__slow ms.
+const SLOW_SEARCH = () => {
+  const W = window.Worker;
+  window.__slow = 0;
+  window.Worker = class extends W {
+    constructor(url, o) {
+      super(url, o);
+      if (!String(url).includes('finder')) return;
+      let handler = null;
+      Object.defineProperty(this, 'onmessage', {
+        get: () => handler,
+        set: (fn) => {
+          handler = fn;
+          EventTarget.prototype.addEventListener.call(this, 'message', (e) => setTimeout(() => handler?.(e), window.__slow));
+        },
+      });
+    }
+  };
+};
+
+test('a shorter solution found during playback is offered, and Use it starts again from the scrambled cube', async ({ browser }) => {
+  const ctx = await browser.newContext();
+  await ctx.addInitScript(SLOW_SEARCH);
+  const page = await ctx.newPage();
+  await open(page);
+  await resetButton(page).click();
+  await page.mouse.click(5, 300);
+  // its quick answer has 16 moves, the shortest has 9
+  for (const m of "U' F B' L U D' F B R".split(' ')) await page.keyboard.press(m.endsWith("'") ? `Shift+Key${m[0]}` : `Key${m}`);
+  const scrambled = await settle(page);
+  await page.evaluate(() => { window.__slow = 1500; });
+  await solveButton(page).click();
+  await expect(page.locator('.quality')).toHaveText('Quick answer: 16 moves');
+  await page.locator('.player-controls .icon-btn--main').click();
+  await expect(page.locator('.better')).toBeVisible({ timeout: 15000 });
+  const offered = Number((await page.locator('.better span').textContent()).split(' ')[0]);
+  expect(offered).toBeLessThan(16);
+  // the running solution was not changed
+  await expect(page.locator('.player-count')).toHaveText(/\/ 16$/);
+  await page.getByRole('button', { name: /^Use it/ }).click();
+  await expect(page.locator('.player-count')).toHaveText(new RegExp(`^[01] / ${offered}$`));
+  // the explanation follows the solution on screen
+  await page.locator('.explain summary').click();
+  await page.getByText('Show the maths').click();
+  await expect(page.locator('.explain-table tbody tr')).toHaveCount(offered + 2);
+  await expect(page.locator('.cube-state')).toHaveText('Solved', { timeout: 30000 });
+  // Undo goes back to the scrambled cube
+  await undoButton(page).click();
+  expect(await settle(page)).toBe(scrambled);
+  await ctx.close();
+});
