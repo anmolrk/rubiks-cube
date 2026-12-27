@@ -36,6 +36,11 @@ function useReducedMotion() {
   return reduced;
 }
 
+const HEADLINE = {
+  scrambled: 'Scrambled. Watch it solve itself.',
+  solved: 'Solved. Scramble it, then watch again.',
+};
+
 const STATUS_TEXT = {
   idle: 'Solver starts after the page loads.',
   loading: 'Getting the solver ready in the background.',
@@ -256,7 +261,11 @@ export default function App() {
         <section className="hero" aria-labelledby="title">
           <div className="hero-text">
             <p className="eyebrow">Rubik&apos;s Cube Solver</p>
-            <h1 id="title">Scrambled. Watch it solve itself.</h1>
+            {/* both headlines share one grid cell, so the taller one sets the height and nothing jumps */}
+            <div className="headline">
+              <h1 id="title">{solved ? HEADLINE.solved : HEADLINE.scrambled}</h1>
+              <p className="headline-sizer" aria-hidden="true">{solved ? HEADLINE.scrambled : HEADLINE.solved}</p>
+            </div>
             <p className="lede">
               Drag the cube to look around, turn its faces, or enter the colours of your own cube.
               Then press <strong>Solve it</strong> and follow every move.
