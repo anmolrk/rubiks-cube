@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { explainMove } from '../cube/explain.js';
 import { Icon } from './Icon.jsx';
 
@@ -11,6 +12,15 @@ export default function SolutionPlayer({ solution, speed, onSpeed, onStep, onPla
   const { moves, index, playing } = solution;
   const done = index >= moves.length;
   const current = index > 0 ? index - 1 : -1;
+  const listRef = useRef(null);
+
+  // on narrow screens the list is one scrolling row: keep the current move in view
+  useEffect(() => {
+    const list = listRef.current;
+    const el = list?.querySelector('[aria-current="step"]') || list?.firstElementChild;
+    if (!el || list.scrollWidth <= list.clientWidth) return;
+    list.scrollLeft = el.offsetLeft - list.offsetLeft - list.clientWidth / 2 + el.offsetWidth / 2;
+  }, [current]);
 
   let caption;
   if (done) caption = `Solved in ${moves.length} moves.`;
@@ -39,7 +49,7 @@ export default function SolutionPlayer({ solution, speed, onSpeed, onStep, onPla
         </div>
       </div>
 
-      <ol className="moves" aria-label="Moves">
+      <ol className="moves" ref={listRef} aria-label="Moves">
         {moves.map((m, i) => (
           <li key={i}>
             <button

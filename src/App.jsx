@@ -86,9 +86,18 @@ export default function App() {
     setAnnounce('Undone.');
   };
 
+  // on phones the player sits under the cube: bring the cube into view to watch it solve
+  const showCube = () => {
+    const el = document.querySelector('.hero-cube');
+    if (!el || !window.matchMedia?.('(max-width: 900px)').matches) return;
+    const top = el.getBoundingClientRect().top;
+    if (top < 0 || top > window.innerHeight * 0.3) el.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
+  };
+
   const solve = async () => {
     if (solution) {
       dispatch({ type: 'play', playing: true });
+      showCube();
       return;
     }
     const plan = planSolve(cube);
@@ -107,6 +116,7 @@ export default function App() {
       if (r.status === 'ok') {
         dispatch({ type: 'solution', moves: r.moves, start: cube, play: true });
         setMessage(null);
+        showCube();
       } else {
         setMessage({ tone: 'error', text: r.message });
       }

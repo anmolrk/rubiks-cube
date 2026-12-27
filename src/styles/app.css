@@ -292,7 +292,7 @@ h1 { margin-top: 8px; font-size: clamp(30px, 5vw, 50px); font-weight: 700; lette
   border-radius: var(--r-xl); background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg); overflow: auto;
 }
 .editor::backdrop { background: var(--scrim); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
-.editor-body { display: grid; gap: 16px; padding: 22px; }
+.editor-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 22px; }
 @media (max-width: 480px) { .editor-body { padding: 16px; } }
 .editor-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .editor-head h2 { font-size: 22px; }
@@ -332,13 +332,14 @@ h1 { margin-top: 8px; font-size: clamp(30px, 5vw, 50px); font-weight: 700; lette
 .ed-st.is-centre { cursor: default; box-shadow: inset 0 0 0 3px var(--st-edge); }
 .ed-st.st-empty { background-image: repeating-linear-gradient(45deg, transparent 0 4px, var(--st-edge) 4px 6px); }
 button.ed-st:not(.is-centre):hover { transform: scale(1.06); }
-.ed-face-name { position: absolute; left: 0; right: 0; top: 100%; font-size: 11px; text-align: center; color: var(--text-muted); text-transform: capitalize; }
-.net:not(.is-map) { padding-bottom: 14px; }
+.ed-face-name { position: absolute; left: 0; right: 0; top: calc(100% + 2px); font-size: 11px; line-height: 1.4; text-align: center; color: var(--text-muted); text-transform: capitalize; }
+.net:not(.is-map) { row-gap: 22px; padding-bottom: 16px; }
 button.ed-face { cursor: pointer; border-radius: 10px; min-width: var(--hit); min-height: var(--hit); }
 button.ed-face.is-selected { outline: 3px solid var(--accent); outline-offset: 2px; }
 .ed-zoom { display: grid; justify-items: center; gap: 12px; }
 .ed-zoom-title { font-size: 14px; color: var(--text-muted); text-align: center; }
-.ed-zoom-title strong { color: var(--heading); text-transform: capitalize; }
+.ed-zoom-title strong { color: var(--heading); }
+.ed-zoom .ed-face { grid-area: auto; }
 .ed-face.is-big { --c: clamp(56px, 20vw, 76px); --g: 6px; }
 .editor-tip { font-size: 13.5px; color: var(--text-muted); }
 .editor-error { padding: 12px 14px; border-radius: var(--r); border: 1px solid var(--error); background: var(--error-soft); color: var(--heading); font-size: 14px; }
@@ -356,3 +357,11 @@ button.ed-face.is-selected { outline: 3px solid var(--accent); outline-offset: 2
 
 /* touch-only devices have no keyboard to hint at */
 @media (hover: none) and (pointer: coarse) { .keys-hint { display: none; } }
+
+/* phones: the player comes straight after the cube, its moves in one scrolling row */
+@media (max-width: 900px) {
+  .hero-actions .player { order: -1; }
+  .moves { flex-wrap: nowrap; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: thin; overscroll-behavior-x: contain; }
+  .moves li { flex: none; }
+  .player-caption { min-height: 66px; }
+}

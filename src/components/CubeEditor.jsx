@@ -186,7 +186,7 @@ export default function CubeEditor({ open, start, letters, onClose, onUse }) {
 
         {narrow && (
           <div className="ed-zoom">
-            <p className="ed-zoom-title"><strong>{FACE_NAME[face]} face ({COLOR_NAME[face]} centre).</strong> {HINT[face]}</p>
+            <p className="ed-zoom-title"><strong>{FACE_NAME[face][0].toUpperCase() + FACE_NAME[face].slice(1)} face ({COLOR_NAME[face]} centre).</strong> {HINT[face]}</p>
             <Face face={face} draft={draft} paint={paint} letters={letters} interactive big />
           </div>
         )}
