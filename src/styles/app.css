@@ -221,6 +221,8 @@ h1 { margin-top: 8px; font-size: clamp(30px, 5vw, 50px); font-weight: 700; lette
 .pad-U .pad-dot { background: var(--st-U); } .pad-R .pad-dot { background: var(--st-R); } .pad-F .pad-dot { background: var(--st-F); }
 .pad-D .pad-dot { background: var(--st-D); } .pad-L .pad-dot { background: var(--st-L); } .pad-B .pad-dot { background: var(--st-B); }
 @media (max-width: 400px) { .pad-dot { display: none; } }
+/* 320px: 6 buttons and 5 gaps in 288px, so each button keeps 44px */
+@media (max-width: 340px) { .pad { gap: 4px; } }
 .keys-hint { font-size: 12.5px; color: var(--text-muted); line-height: 2; }
 
 /* ── Cards and the solution player ── */
