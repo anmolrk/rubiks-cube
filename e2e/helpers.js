@@ -18,13 +18,13 @@ export const undoButton = (page) => page.getByRole('button', { name: 'Undo the l
 /** The cube as 54 letters, read from "How it works". */
 export const cubeText = (page) => page.getByLabel('The cube as 54 letters').textContent();
 
-/** Wait until no turn is animating (the letters stop changing for a moment). */
+/** Wait until no layer turn is animating and the letters stop changing (the idle sway does not count). */
 export async function settle(page) {
   let last = await cubeText(page);
   for (let i = 0; i < 40; i++) {
     await page.waitForTimeout(150);
     const now = await cubeText(page);
-    const animating = await page.evaluate(() => document.getAnimations().some((a) => a.playState === 'running' && a.effect?.target?.closest?.('.scene')));
+    const animating = await page.evaluate(() => document.getAnimations().some((a) => a.playState === 'running' && a.effect?.target?.classList?.contains('turn')));
     if (now === last && !animating) return now;
     last = now;
   }

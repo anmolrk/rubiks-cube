@@ -80,23 +80,24 @@ export function useSearch() {
     setSearch(job ? { status: 'failed', cube: job.cube, best: job.best, first: job.first } : IDLE);
   }, []);
 
-  // the pool: once, after the solver is ready
+  // the pool: once, after the solver is ready; again only after one failed
+  const make = useCallback(() => {
+    const data = solverPoolData();
+    if ((poolRef.current && poolRef.current !== 'failed') || !data) return;
+    try {
+      poolRef.current = createPool({
+        ...data,
+        count: workerCount(),
+        url: `${import.meta.env.BASE_URL}solver/finder-worker.js`,
+        onUpdate,
+        onError: fail,
+      });
+    } catch {
+      poolRef.current = 'failed';
+    }
+  }, [onUpdate, fail]);
+
   useEffect(() => {
-    const make = () => {
-      const data = solverPoolData();
-      if (poolRef.current || !data) return;
-      try {
-        poolRef.current = createPool({
-          ...data,
-          count: workerCount(),
-          url: `${import.meta.env.BASE_URL}solver/finder-worker.js`,
-          onUpdate,
-          onError: fail,
-        });
-      } catch {
-        poolRef.current = 'failed';
-      }
-    };
     if (solverStatus() === 'ready') make();
     const off = onSolverStatus((s) => { if (s === 'ready') make(); });
     return () => {
@@ -106,7 +107,7 @@ export function useSearch() {
       pool()?.close();
       poolRef.current = null;
     };
-  }, [onUpdate, fail]);
+  }, [make]);
 
   const armBudget = useCallback(() => {
     clearTimeout(budgetTimer.current);
@@ -124,6 +125,7 @@ export function useSearch() {
     clearTimeout(flushTimer.current);
     flushTimer.current = 0;
     latest.current = null;
+    if (poolRef.current === 'failed') make(); // a worker crashed last time: try a new pool
     const p = pool();
     if (!p) {
       jobRef.current = null;
@@ -136,7 +138,7 @@ export function useSearch() {
     setSearch({ status: 'running', cube, best: job.best, first, ruledOut: -1, positions: firstPositions, ms: 0, log: [], workers: job.workers });
     p.start(views, first.slice());
     armBudget();
-  }, [armBudget]);
+  }, [armBudget, make]);
 
   const stop = useCallback(() => {
     const job = jobRef.current;
