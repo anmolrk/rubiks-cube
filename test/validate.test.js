@@ -57,3 +57,17 @@ test('accepts the solved cube and scrambled cubes', () => {
 test('a solved cube is answered directly, without the solver', () => {
   assert.equal(planSolve(SOLVED).status, 'solved');
 });
+
+test('rejects values of the wrong type, even with 54 letters in an array', () => {
+  for (const v of [null, undefined, 42, {}, ['U'], SOLVED.split(''), new String(SOLVED)]) {
+    const r = validateCube(v);
+    assert.equal(r.ok, false, String(v));
+    assert.equal(r.code, 'format');
+  }
+});
+
+test('random legal cubes from cubejs are accepted', async () => {
+  const { loadCubejs } = await import('./load-cubejs.js');
+  const Cube = loadCubejs();
+  for (let i = 0; i < 300; i++) assert.ok(validateCube(Cube.random().asString()).ok);
+});
