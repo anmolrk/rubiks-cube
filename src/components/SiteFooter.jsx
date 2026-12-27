@@ -1,6 +1,6 @@
 // The portfolio's footer (anmol-portfolio Footer.jsx and SocialIcons.jsx) in this page's colours:
-// name, email, © line and the social icons, then the credits of this page.
-import { CONTACT, CUBEJS_URL, PORTFOLIO_URL, PYTHON_REPO_URL, REPO_URL, SOCIALS } from '../site.js';
+// name, email, a link to the Lab, the © line and the social icons, then the credits of this page.
+import { CONTACT, CUBEJS_URL, LAB_URL, PORTFOLIO_URL, PYTHON_REPO_URL, REPO_URL, SOCIALS } from '../site.js';
 
 const GLYPHS = {
   github: (
@@ -29,6 +29,7 @@ export default function SiteFooter() {
         <div className="foot-l">
           <a href={PORTFOLIO_URL} className="foot-brand"><span className="foot-dot" aria-hidden="true" />{CONTACT.name}</a>
           <a className="foot-link" href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
+          <a className="foot-link" href={LAB_URL}>Lab</a>
         </div>
         <p className="foot-c">© {year} Aragon Creation · {CONTACT.name}</p>
         <ul className="socials">

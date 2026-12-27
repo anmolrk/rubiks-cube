@@ -8,7 +8,7 @@ import CubeEditor from './components/CubeEditor.jsx';
 import Timer from './components/Timer.jsx';
 import HowItWorks from './components/HowItWorks.jsx';
 import SiteFooter from './components/SiteFooter.jsx';
-import { LAB_URL, PORTFOLIO_URL, REPO_URL } from './site.js';
+import { REPO_URL } from './site.js';
 import { Icon } from './components/Icon.jsx';
 import { useCube } from './useCube.js';
 import { useSearch } from './useSearch.js';
@@ -265,14 +265,10 @@ export default function App() {
       <a className="skip" href="#main">Skip to the cube</a>
       {!embed && (
         <header className="top">
-          <div className="top-l">
-            <a className="top-back" href={LAB_URL}><span aria-hidden="true">←</span> Lab</a>
-            <a className="brand" href="#main">
-              <span className="brand-mark" aria-hidden="true" />
-              Rubik&apos;s Cube Solver
-            </a>
-            <a className="top-by" href={PORTFOLIO_URL}>by Anmol Raj</a>
-          </div>
+          <a className="brand" href="#main">
+            <span className="brand-mark" aria-hidden="true" />
+            Rubik&apos;s Cube Solver
+          </a>
           <nav className="top-nav" aria-label="Sections">
             <a href="#timer">Timer</a>
             <a href="#how">How it works</a>
