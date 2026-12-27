@@ -14,7 +14,7 @@ Live: https://cube.anmolraj.workers.dev
 - **Solution player**: previous, play or pause, next, three speeds, and the move list with the current move and the two phases marked. Tap a move to jump to it.
 - **How this cube was solved**: an open-up section with the real numbers of this solve and a timeline of its search, in simple words first, with a "Show the maths" switch for the numbers after every move.
 - **Enter my own cube**: tap the colours on an unfolded cube, or use the camera (or photos) one side at a time. The centres are fixed, a counter shows how many of each colour are left, doubtful stickers are marked, and impossible cubes are explained in plain words.
-- **Timer** for real solves: tap the clock or press space. It keeps your last solves and the average of 5 (without the best and the worst). Times are saved in localStorage, and the timer still works if storage is blocked.
+- **Timer** for real solves: tap the clock, or press space while the timer is in view (elsewhere on the page, space plays or pauses the solution, and while the timer runs the turning keys are ignored). It keeps your last solves and the average of 5 (without the best and the worst). Times are saved in localStorage, and the timer still works if storage is blocked.
 - **Letters on stickers** (W R G Y O B), for anyone who finds the colours hard to tell apart.
 - Works from 360px wide, with touch, keyboard and screen readers. With reduced motion turned on, nothing animates.
 
@@ -24,11 +24,12 @@ Live: https://cube.anmolraj.workers.dev
 npm install
 npm run dev       # http://localhost:5173
 npm test          # Node tests, a few seconds
+npm run test:e2e  # browser tests in Chrome and WebKit, about 5 minutes
 npm run build     # production build in dist/
 npm run preview   # serve dist/ locally
 ```
 
-Needs Node 20.19 or newer (for Vite). The only runtime dependencies are React and React DOM.
+Needs Node 20.19 or newer (for Vite). The only runtime dependencies are React and React DOM. The browser tests use Playwright (a dev dependency) with the installed Google Chrome and Playwright's WebKit (`npx playwright install webkit` once).
 
 ### Theme and embedding
 
@@ -79,16 +80,29 @@ On an 18-core Mac (8 workers) a full scramble gets about 20 or 21 moves at once,
 
 - two scrambles give exactly the cubes the Python version gave
 - all 18 moves agree with cubejs
-- 100 random scrambles are solved in 22 moves or fewer, and each answer is checked by playing it
+- 300 random cubes are solved in 22 moves or fewer, and each answer is checked by playing it
 - `shorter` and `prove` both give the exact length for all 3,240 cubes up to 3 moves from solved; `prove` over all 243 starts gives the same answer as with no start
-- the pool with fake workers: the best length never rises, the ruled-out length never falls, "proven" only when they meet, an old search never changes a new one, stop and continue keep the progress, and a crashing worker is reported
+- the pool with fake workers proves every one of those 3,501 cubes at exactly its length; the best length never rises, the ruled-out length never falls, "proven" only when they meet, an old search never changes a new one, stop and continue keep the progress, and a crashing worker is reported
 - the numbers in "How this cube was solved" match the cube, and both phases together are the whole solution
 - colours are read right from generated pictures in warm, cool and dark light, blurred, shiny, and with light that changes from side to side; a side scanned turned the wrong way is found
-- a flipped edge, two swapped edges, a twisted corner and a wrong colour count are rejected with the right reason
+- a flipped edge, two swapped edges, a twisted corner, a wrong colour count, wrong centres, a piece twice, empty stickers, a wrong length and a wrong type are rejected with the right reason; 300 random legal cubes are accepted
+- "proven" is only shown when the solution on screen has the proven length
 - the real `worker.js` runs with an `importScripts` stand-in, the way a browser runs it
-- the timer's average of 5 and its storage fallback
+- the timer: average of 5 (equal times, exactly 5, more than 5, over a minute), blocked or full storage, two tabs, and damaged saved times (24 hours or more are dropped)
 
 In Node, cube.js, solve.js, engine.js and search.js run together in one `node:vm` context, as they would in the worker.
+
+`npm run test:e2e` builds the site, serves it with `vite preview` and runs [e2e/](e2e/) with Playwright. Every test gets a fresh browser profile, so saved solve times are never touched. It covers:
+
+- the space bar (it plays or pauses the solution, and starts the timer only when the timer is in view), the turning keys while timing, the headline, the focus frame and 44px move buttons at 320px
+- all 18 moves, Shift, fast clicking, Undo, and Scramble, a turn, Undo or Reset during a scramble, a solve, playback and the live search
+- the player, the editor with every error message, the camera (with a canvas as the camera: a full scan, photos, refused, missing and busy cameras, and the camera always off afterwards)
+- the live search: R gives R' proven at once, Stop and Keep searching, a hidden tab pausing and continuing it, a shorter solution offered during playback, a crashing search worker, and no extra workers after 20 solves
+- the solver worker failing to load, hanging, crashing, or answering for a cube that has changed
+- 320 to 1728px wide, a phone held sideways, 200% zoom, both themes with all four palettes, `#embed=1`, wrong address values, reduced motion, keyboard only, screen reader names, and the page inside a sandboxed iframe on another address ([e2e/host.js](e2e/host.js))
+- speed in Chrome: start-up time, frame times with the CPU slowed down 4 times during the search, memory and workers after 50 solves
+
+Playwright's Firefox does not start on macOS 27 yet; `E2E_FIREFOX=1 npm run test:e2e` adds it elsewhere.
 
 ## From Python to the browser
 
