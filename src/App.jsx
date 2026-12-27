@@ -228,11 +228,12 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // keys R L U D F B turn a face, with Shift for the reverse turn
+  // keys R L U D F B turn a face, with Shift for the reverse turn; not while the timer runs
   useEffect(() => {
     const onKey = (e) => {
       const face = FACE_KEYS[e.code];
       if (!face || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      if (timerPresence.running) return; // a real solve is being timed
       if (document.querySelector('dialog[open]')) return;
       // text fields keep their keys; buttons, the cube and checkboxes do not need them
       if (e.target.closest?.('input:not([type="checkbox"]):not([type="radio"]), textarea, select, [contenteditable]')) return;
