@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-bg="warm">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rubik's Cube Solver</title>
+    <meta name="description" content="A Rubik's Cube you can turn in your browser. Scramble it, enter your own cube, and watch it solve move by move." />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      /* Same rules as src/theme.js, run before the first paint so the colours never flash. */
+      (function () {
+        var p = new URLSearchParams(location.hash.slice(1)), r = document.documentElement;
+        var t = p.get('theme'), b = p.get('bg');
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (['warm', 'green', 'ocean', 'dusk'].indexOf(b) < 0) b = 'warm';
+        r.setAttribute('data-theme', t); r.setAttribute('data-bg', b);
+        if (p.get('embed') === '1') r.setAttribute('data-embed', '1');
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

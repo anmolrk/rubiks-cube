@@ -1,0 +1,122 @@
+/* ══ Colours ═════════════════════════════════════════════════════
+   The ONLY file with colour values. Everything else uses these var(--…) names.
+
+   Palettes are copied from the portfolio (anmol-portfolio/src/styles/theme/palettes.css)
+   so the site looks right inside its Lab: html[data-bg] = warm | green | ocean | dusk,
+   html[data-theme] = light | dark. The theme comes from the address (#theme=dark&bg=warm),
+   or from the system's light/dark setting with the warm palette.
+   Sticker colours are CUBE from anmol-portfolio/src/data/art-colors.js.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Warm: amber / orange (default) ─────────────────────────── */
+:root, :root[data-bg='warm'] {
+  --p-bg: #FBFAF7; --p-surface: #FFFFFF; --p-surface-2: #FAFBF9; --p-band: #FEF7E6;
+  --p-border: #ECE6D8; --p-border-strong: #DCD3BF;
+  --p-accent: #FDB827; --p-accent-deep: #D98E04; --p-accent-ink: #8A5800; --p-accent-contrast: #303841;
+  --p-m1: rgba(253, 184, 39, .34); --p-m2: rgba(255, 140, 90, .22); --p-m3: rgba(255, 214, 165, .5);
+}
+:root[data-theme='dark']:not([data-bg]), :root[data-theme='dark'][data-bg='warm'] {
+  --p-bg: #121417; --p-surface: #1B1F24; --p-surface-2: #1F242A; --p-band: #231F18;
+  --p-border: rgba(255, 255, 255, .09); --p-border-strong: rgba(255, 255, 255, .16);
+  --p-accent: #FDB827; --p-accent-deep: #D98E04; --p-accent-ink: #FDB827; --p-accent-contrast: #1B1F24;
+  --p-m1: rgba(253, 184, 39, .3); --p-m2: rgba(255, 110, 40, .22); --p-m3: rgba(217, 142, 4, .26);
+}
+
+/* ── Green: emerald ─────────────────────────────────────────── */
+:root[data-bg='green'] {
+  --p-bg: #F5FAF6; --p-surface: #FFFFFF; --p-surface-2: #F8FBF9; --p-band: #E6F4EA;
+  --p-border: #DCE8DF; --p-border-strong: #C3D8C9;
+  --p-accent: #10B981; --p-accent-deep: #047857; --p-accent-ink: #04694B; --p-accent-contrast: #03261A;
+  --p-m1: rgba(110, 205, 150, .34); --p-m2: rgba(190, 232, 150, .38); --p-m3: rgba(70, 190, 170, .22);
+}
+:root[data-theme='dark'][data-bg='green'] {
+  --p-bg: #0D1411; --p-surface: #18211D; --p-surface-2: #1C2621; --p-band: #12221A;
+  --p-border: rgba(255, 255, 255, .09); --p-border-strong: rgba(255, 255, 255, .16);
+  --p-accent: #34D399; --p-accent-deep: #059669; --p-accent-ink: #4ADE9F; --p-accent-contrast: #03261A;
+  --p-m1: rgba(40, 170, 110, .3); --p-m2: rgba(110, 200, 90, .18); --p-m3: rgba(20, 130, 115, .32);
+}
+
+/* ── Ocean: blue ────────────────────────────────────────────── */
+:root[data-bg='ocean'] {
+  --p-bg: #F4F8FC; --p-surface: #FFFFFF; --p-surface-2: #F7FAFD; --p-band: #E6EFFB;
+  --p-border: #DCE5F0; --p-border-strong: #C4D2E4;
+  --p-accent: #2563EB; --p-accent-deep: #1E40AF; --p-accent-ink: #1D4ED8; --p-accent-contrast: #FFFFFF;
+  --p-m1: rgba(110, 170, 240, .3); --p-m2: rgba(120, 220, 230, .32); --p-m3: rgba(160, 150, 255, .18);
+}
+:root[data-theme='dark'][data-bg='ocean'] {
+  --p-bg: #0B1220; --p-surface: #151D2C; --p-surface-2: #192233; --p-band: #12203A;
+  --p-border: rgba(255, 255, 255, .09); --p-border-strong: rgba(255, 255, 255, .16);
+  --p-accent: #60A5FA; --p-accent-deep: #2563EB; --p-accent-ink: #7CB6FF; --p-accent-contrast: #0B1220;
+  --p-m1: rgba(40, 110, 230, .32); --p-m2: rgba(20, 180, 200, .24); --p-m3: rgba(110, 80, 230, .26);
+}
+
+/* ── Dusk: violet / pink ────────────────────────────────────── */
+:root[data-bg='dusk'] {
+  --p-bg: #FAF6FB; --p-surface: #FFFFFF; --p-surface-2: #FCF9FC; --p-band: #F6E8F6;
+  --p-border: #EADFEA; --p-border-strong: #DCCADC;
+  --p-accent: #C026D3; --p-accent-deep: #86198F; --p-accent-ink: #A21CAF; --p-accent-contrast: #FFFFFF;
+  --p-m1: rgba(240, 140, 190, .28); --p-m2: rgba(180, 150, 250, .3); --p-m3: rgba(255, 180, 160, .26);
+}
+:root[data-theme='dark'][data-bg='dusk'] {
+  --p-bg: #130F1C; --p-surface: #1D1726; --p-surface-2: #221B2C; --p-band: #221830;
+  --p-border: rgba(255, 255, 255, .09); --p-border-strong: rgba(255, 255, 255, .16);
+  --p-accent: #E879F9; --p-accent-deep: #A21CAF; --p-accent-ink: #F0A6FF; --p-accent-contrast: #2A0B30;
+  --p-m1: rgba(200, 70, 150, .28); --p-m2: rgba(120, 80, 230, .3); --p-m3: rgba(255, 120, 110, .16);
+}
+
+/* ── Semantic tokens (as in the portfolio's tokens.css) ─────── */
+:root, :root[data-theme='light'] {
+  color-scheme: light;
+  --bg: var(--p-bg);
+  --surface: var(--p-surface);
+  --surface-2: var(--p-surface-2);
+  --band: var(--p-band);
+  --text: #1D1D1D;
+  --text-muted: #4A5058;
+  --heading: #111111;
+  --border: var(--p-border);
+  --border-strong: var(--p-border-strong);
+  --accent: var(--p-accent);
+  --accent-deep: var(--p-accent-deep);
+  --accent-ink: var(--p-accent-ink);
+  --accent-contrast: var(--p-accent-contrast);
+  --accent-soft: color-mix(in srgb, var(--p-accent) 14%, var(--p-surface));
+  --focus: var(--p-accent-ink);
+  --shadow: 0 2px 10px rgba(0, 0, 0, .06);
+  --shadow-lg: 0 18px 40px -12px rgba(48, 56, 65, .22);
+  --shadow-accent: 0 8px 20px -6px color-mix(in srgb, var(--p-accent) 55%, transparent);
+  --scrim: rgba(240, 236, 228, .6);
+  --cube-shadow: rgba(48, 56, 65, .28);
+  --error: #B42318;
+  --error-soft: color-mix(in srgb, #B42318 9%, var(--p-surface));
+  --ok: #157F3B;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --text: #E9ECEF;
+  --text-muted: #A9B1BA;
+  --heading: #FFFFFF;
+  --accent-soft: color-mix(in srgb, var(--p-accent) 14%, var(--p-surface));
+  --shadow: 0 2px 10px rgba(0, 0, 0, .3);
+  --shadow-lg: 0 18px 40px -12px rgba(0, 0, 0, .6);
+  --scrim: rgba(8, 10, 13, .6);
+  --cube-shadow: rgba(0, 0, 0, .55);
+  --error: #FF8A80;
+  --error-soft: color-mix(in srgb, #FF8A80 12%, var(--p-surface));
+  --ok: #4ADE80;
+}
+
+/* ── The cube (fixed, not themed) ───────────────────────────── */
+:root {
+  --cube-body: #1F2328;
+  --st-U: #FFFFFF;   /* white  */
+  --st-R: #E53935;   /* red    */
+  --st-F: #43A047;   /* green  */
+  --st-D: #FDD835;   /* yellow */
+  --st-L: #FB8C00;   /* orange */
+  --st-B: #1E88E5;   /* blue   */
+  --st-empty: #8A9099;
+  --st-letter: rgba(0, 0, 0, .78);
+  --st-shine: rgba(255, 255, 255, .22);
+  --st-edge: rgba(0, 0, 0, .18);
+}
