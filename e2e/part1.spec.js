@@ -55,19 +55,21 @@ test.describe('space bar', () => {
 
 test('no focus frame around the page after a click on an empty area and a key press', async ({ page }) => {
   await open(page);
+  // the skip link still works and still shows its focus
+  await page.keyboard.press('Tab');
+  const skip = page.getByRole('link', { name: 'Skip to the cube' });
+  await expect(skip).toBeFocused();
+  expect(await skip.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe('solid');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#main')).toBeFocused();
   // an empty spot inside <main>: its left padding, level with the cube
+  await page.evaluate(() => document.activeElement.blur());
   const main = await page.locator('#main').boundingBox();
   await page.mouse.click(main.x + 4, main.y + 300);
   await expect(page.locator('#main')).toBeFocused();
   await page.keyboard.press('KeyR');
   const outline = await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
   expect(outline).toBe('none');
-  // the skip link still works and still shows its focus
-  await page.keyboard.press('Tab');
-  const skip = page.getByRole('link', { name: 'Skip to the cube' });
-  await expect(skip).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(page.locator('#main')).toBeFocused();
 });
 
 test('the headline fits the state of the cube, without a layout jump', async ({ page }) => {

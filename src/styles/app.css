@@ -55,6 +55,8 @@ kbd {
 
 .app { min-height: 100vh; display: flex; flex-direction: column; }
 main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 0 var(--gutter); outline: none; }
+/* main takes focus from the skip link and from clicks on empty space: no frame around the page */
+main:focus, main:focus-visible { outline: none; }
 
 /* ── Header (hidden with #embed=1) ── */
 .top {
