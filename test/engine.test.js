@@ -65,8 +65,8 @@ test('shorter, as the pool runs it, gets down to the exact length for the same c
   }
 });
 
-test('100 random cubes: the first solution solves the cube in 22 moves or fewer', () => {
-  for (let i = 0; i < 100; i++) {
+test('300 random cubes: the first solution solves the cube in 22 moves or fewer', () => {
+  for (let i = 0; i < 300; i++) {
     const cube = Cube.random().asString();
     const r = firstSolution(engine, cube);
     assert.ok(solves(cube, r.moves), cube);

@@ -1,7 +1,7 @@
 // src/solver/pool.js with fake workers that run the real engine.js in this process.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SOLVED, applyMoves, randomScramble } from '../src/cube/model.js';
+import { SOLVED, MOVES, applyMoves, randomScramble } from '../src/cube/model.js';
 import { createPool } from '../src/solver/pool.js';
 import { loadSolver } from './load-cubejs.js';
 
@@ -123,4 +123,30 @@ test('close ends every worker of the pool', () => {
   assert.equal(made.length - before, 4);
   pool.close();
   assert.ok(made.slice(before).every((w) => w.dead));
+});
+
+test('every cube 1, 2 or 3 moves from solved ends proven, at exactly that length', async () => {
+  // all cubes up to 3 moves away, with their distance (breadth first)
+  const dist = new Map([[SOLVED, 0]]);
+  let layer = [SOLVED];
+  for (let d = 1; d <= 3; d++) {
+    const next = [];
+    for (const c of layer) for (const m of MOVES) { const n = applyMoves(c, [m]); if (!dist.has(n)) { dist.set(n, d); next.push(n); } }
+    layer = next;
+  }
+  dist.delete(SOLVED);
+  let done = null;
+  const pool = createPool({ tables, starts, count: 3, url: 'finder-worker.js', onUpdate: (v) => { if (v.proven) done(v); }, onError: (e) => done({ error: e }) });
+  const counts = [0, 0, 0, 0];
+  for (const [cube, d] of dist) {
+    const first = firstSolution(engine, cube);
+    const end = await new Promise((r) => { done = r; pool.start(first.views, first.moves.split(' ')); });
+    assert.equal(end.error, undefined);
+    assert.equal(end.best.length, d, cube);
+    assert.ok(solves(cube, end.best));
+    assert.equal(end.ruledOut, d - 1);
+    counts[d]++;
+  }
+  pool.close();
+  assert.deepEqual(counts.slice(1), [18, 243, 3240]);
 });
