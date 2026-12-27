@@ -114,7 +114,7 @@ export default function App() {
     try {
       const r = await solveWith(cube, askSolver);
       if (r.status === 'ok') {
-        dispatch({ type: 'solution', moves: r.moves, start: cube, play: true });
+        dispatch({ type: 'solution', moves: r.moves, info: r.info, start: cube, play: true });
         setMessage(null);
         showCube();
       } else {

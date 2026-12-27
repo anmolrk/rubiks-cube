@@ -25,11 +25,15 @@ export function checkSolution(cube, answer) {
   }
 }
 
-/** The whole path with a solver function (string -> string or Promise of string). */
+/** The whole path with a solver function. It may return (or resolve to) a string of moves,
+    or the worker's search result { moves, proven, positions, ms, tried, split, trace }. */
 export async function solveWith(cube, solver) {
   const plan = planSolve(cube);
   if (plan.status !== 'ask') return plan;
-  const moves = checkSolution(cube, await solver(cube));
+  const answer = await solver(cube);
+  const result = typeof answer === 'string' ? { moves: answer } : answer || {};
+  const moves = checkSolution(cube, result.moves);
   if (!moves) return { status: 'wrong', message: 'The solver gave an answer that does not solve this cube, so it is not shown.' };
-  return { status: 'ok', moves };
+  const { moves: _text, ...info } = result;
+  return { status: 'ok', moves, info: { proven: false, ...info } };
 }

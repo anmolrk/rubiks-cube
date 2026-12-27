@@ -23,5 +23,7 @@ test('worker.js loads cubejs with importScripts and answers messages', () => {
   const answer = out[1];
   assert.equal(answer.cmd, 'solution');
   assert.equal(answer.id, 7);
-  assert.equal(applyMoves(cube, answer.moves), SOLVED);
+  assert.equal(applyMoves(cube, answer.result.moves), SOLVED);
+  assert.equal(answer.result.moves.split(' ').length, 6);
+  assert.equal(answer.result.proven, true);
 });

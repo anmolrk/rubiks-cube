@@ -40,7 +40,7 @@ export function startSolver() {
       } else if (pending.has(data.id)) {
         const { ok, fail } = pending.get(data.id);
         pending.delete(data.id);
-        if (data.cmd === 'solution') ok(data.moves);
+        if (data.cmd === 'solution') ok(data.result);
         else fail(new Error(data.message));
       }
     };
@@ -57,7 +57,7 @@ export function startSolver() {
   return ready;
 }
 
-/** Resolves with cubejs's answer as a string of moves. */
+/** Resolves with the worker's search result: { moves, proven, positions, ms, tried, split, trace }. */
 export function askSolver(cube) {
   return startSolver().then(
     () => new Promise((ok, fail) => {

@@ -1,3 +1,15 @@
+/*
+ * Changed from cubejs 1.3.2 (lib/solve.js, MIT, see LICENSE in this folder) for the
+ * Rubik's Cube Solver site. What changed, all inside Cube.prototype.solveUpright:
+ *   - phase1search and phase2search start their depth loops at 0 instead of 1, so a phase
+ *     may have no moves. Before, a cube one move from solved got 8 to 15 moves.
+ *   - init2 also sets URtoDF for the start state, needed when phase 1 has no moves.
+ *   - solveUpright returns null when nothing is found within maxDepth (it used to crash).
+ *   - solveUpright(maxDepth, deadline, stats): phase1 and phase2 count the positions they
+ *     visit in stats.positions, and every 1024 positions they throw an error with
+ *     timeout = true once Date.now() is past deadline (a time in ms, or null for none).
+ * The search for the shortest solution around it is in search.js.
+ */
 (function() {
   var B, BL, BR, Cnk, Cube, D, DB, DBL, DF, DFR, DL, DLF, DR, DRB, F, FL, FR, Include, L, N_FLIP, N_FRtoBR, N_PARITY, N_SLICE1, N_SLICE2, N_TWIST, N_UBtoDF, N_URFtoDLF, N_URtoDF, N_URtoUL, R, U, UB, UBR, UF, UFL, UL, ULB, UR, URF, allMoves1, allMoves2, computeMoveTable, computePruningTable, faceNames, faceNums, factorial, key, max, mergeURtoDF, moveTableParams, nextMoves1, nextMoves2, permutationIndex, pruning, pruningTableParams, rotateLeft, rotateRight, value,
     indexOf = [].indexOf;
@@ -660,8 +672,22 @@
     return Cube.computePruningTables();
   };
 
-  Cube.prototype.solveUpright = function(maxDepth = 22) {
-    var State, freeStates, moveNames, phase1, phase1search, phase2, phase2search, solution, state, x;
+  Cube.prototype.solveUpright = function(maxDepth = 22, deadline = null, stats = null) {
+    var State, freeStates, moveNames, phase1, phase1search, phase2, phase2search, solution, state, x, visited, tick;
+    visited = 0;
+    // count a position; every 1024 positions, stop if the deadline has passed
+    tick = function() {
+      var err;
+      visited++;
+      if (stats) {
+        stats.positions = (stats.positions || 0) + 1;
+      }
+      if ((visited & 1023) === 0 && deadline !== null && Date.now() > deadline) {
+        err = new Error('search ran out of time');
+        err.timeout = true;
+        throw err;
+      }
+    };
     // Names for all moves, i.e. U, U2, U', F, F2, ...
     moveNames = (function() {
       var face, faceName, m, o, power, powerName, result;
@@ -777,6 +803,10 @@
       // Initialize phase 2 coordinates
       init2(top = true) {
         if (this.parent === null) {
+          if (top) {
+            // phase 1 had no moves: this start state is also the phase 2 start
+            this.URtoDF = this.move('mergeURtoDF', this.URtoUL, this.UBtoDF);
+          }
           return;
         }
         // For other states, the phase 2 state is computed based on
@@ -815,7 +845,7 @@
       var depth, m, ref, results;
       depth = 0;
       results = [];
-      for (depth = m = 1, ref = maxDepth; (1 <= ref ? m <= ref : m >= ref); depth = 1 <= ref ? ++m : --m) {
+      for (depth = m = 0, ref = maxDepth; m <= ref; depth = ++m) {
         phase1(state, depth);
         if (solution !== null) {
           break;
@@ -826,6 +856,7 @@
     };
     phase1 = function(state, depth) {
       var len, m, move, next, ref, ref1, results;
+      tick();
       if (depth === 0) {
         if (state.minDist1() === 0) {
           // Make sure we don't start phase 2 with a phase 2 move as the
@@ -859,7 +890,7 @@
       // Initialize phase 2 coordinates
       state.init2();
       results = [];
-      for (depth = m = 1, ref = maxDepth - state.depth; (1 <= ref ? m <= ref : m >= ref); depth = 1 <= ref ? ++m : --m) {
+      for (depth = m = 0, ref = maxDepth - state.depth; m <= ref; depth = ++m) {
         phase2(state, depth);
         if (solution !== null) {
           break;
@@ -870,6 +901,7 @@
     };
     phase2 = function(state, depth) {
       var len, m, move, next, ref, results;
+      tick();
       if (depth === 0) {
         if (state.minDist2() === 0) {
           return solution = state.solution();
@@ -904,6 +936,10 @@
     state = freeStates.pop().init(this);
     phase1search(state);
     freeStates.push(state);
+    // Nothing found within maxDepth
+    if (solution === null) {
+      return null;
+    }
     // Trim the trailing space
     if (solution.length > 0) {
       solution = solution.substring(0, solution.length - 1);

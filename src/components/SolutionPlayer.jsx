@@ -33,6 +33,9 @@ export default function SolutionPlayer({ solution, speed, onSpeed, onStep, onPla
         <h2 className="player-title">
           Solution <span className="player-count">{Math.min(index, moves.length)} / {moves.length}</span>
         </h2>
+        <span className={`quality${solution.info?.proven ? ' is-proven' : ''}`}>
+          {solution.info?.proven ? 'Shortest possible' : 'Best found in 1 second'}
+        </span>
         <div className="seg" role="radiogroup" aria-label="Speed">
           {SPEEDS.map(([id, label]) => (
             <button

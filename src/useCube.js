@@ -3,7 +3,8 @@
 //   queue     moves still being animated: [{ move, before, duration }]; the 3D view shows
 //             queue[0].before and turns that layer, then drops it
 //   history   what Undo can take back: { move } or { cube } (the state before a jump)
-//   solution  { moves, start, index, playing }: index = how many moves are done
+//   solution  { moves, start, info, index, playing }: index = how many moves are done,
+//             info = the search result (proven, positions, ms, tried, split, trace)
 
 import { useCallback, useReducer } from 'react';
 import { SOLVED, applyMove, applyMoves, inverseMove, randomScramble } from './cube/model.js';
@@ -51,7 +52,7 @@ function reducer(state, a) {
       return { ...state, queue: state.queue.slice(1) };
     case 'solution':
       if (a.start !== state.cube) return state; // the cube changed while the solver worked
-      return { ...state, solution: { moves: a.moves, start: a.start, index: 0, playing: a.play } };
+      return { ...state, solution: { moves: a.moves, start: a.start, info: a.info || {}, index: 0, playing: a.play } };
     case 'step': {
       const s = state.solution;
       if (!s) return state;

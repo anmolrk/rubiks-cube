@@ -4,9 +4,10 @@
    Messages in:  { cmd: 'init' }            builds the solver tables (takes a second or two)
                  { cmd: 'solve', id, cube } cube is the 54-letter string, faces U R F D L B
    Messages out: { cmd: 'ready', ms }
-                 { cmd: 'solution', id, moves }
+                 { cmd: 'solution', id, result } result from searchCube in search.js:
+                   { moves, proven, positions, ms, tried, split, trace }
                  { cmd: 'error', id, message } */
-importScripts('cube.js', 'solve.js');
+importScripts('cube.js', 'solve.js', 'search.js');
 
 var ready = false;
 
@@ -25,8 +26,8 @@ self.onmessage = function (event) {
       init();
     } else if (msg.cmd === 'solve') {
       init();
-      var moves = Cube.fromString(msg.cube).solve();
-      self.postMessage({ cmd: 'solution', id: msg.id, moves: moves });
+      var result = searchCube(msg.cube);
+      self.postMessage({ cmd: 'solution', id: msg.id, result: result });
     }
   } catch (err) {
     self.postMessage({ cmd: 'error', id: msg.id, message: String((err && err.message) || err) });
