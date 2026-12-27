@@ -7,6 +7,7 @@ let nextId = 1;
 const pending = new Map();
 const listeners = new Set();
 let status = 'idle'; // idle | loading | ready | failed
+let poolData = null; // { tables, starts } from the worker, for the search pool
 
 function setStatus(s) {
   status = s;
@@ -35,12 +36,13 @@ export function startSolver() {
     }
     worker.onmessage = ({ data }) => {
       if (data.cmd === 'ready') {
+        poolData = { tables: data.tables, starts: data.starts };
         setStatus('ready');
         resolve();
       } else if (pending.has(data.id)) {
         const { ok, fail } = pending.get(data.id);
         pending.delete(data.id);
-        if (data.cmd === 'solution') ok(data.result);
+        if (data.cmd === 'solution' || data.cmd === 'trace') ok(data.result);
         else fail(new Error(data.message));
       }
     };
@@ -57,13 +59,17 @@ export function startSolver() {
   return ready;
 }
 
-/** Resolves with the worker's search result: { moves, proven, positions, ms, tried, split, trace }. */
-export function askSolver(cube) {
+/** The tables and starts the search pool needs, once the solver is ready (else null). */
+export function solverPoolData() {
+  return poolData;
+}
+
+function ask(message) {
   return startSolver().then(
     () => new Promise((ok, fail) => {
       const id = nextId++;
       pending.set(id, { ok, fail });
-      worker.postMessage({ cmd: 'solve', id, cube });
+      worker.postMessage({ ...message, id });
       setTimeout(() => {
         if (pending.has(id)) {
           pending.delete(id);
@@ -72,4 +78,14 @@ export function askSolver(cube) {
       }, 20000);
     }),
   );
+}
+
+/** The quick first solution: { moves, views, positions, ms, split, trace } (see search.js). */
+export function askSolver(cube) {
+  return ask({ cmd: 'solve', cube });
+}
+
+/** The maths numbers for another solution of the same cube: { split, trace }. */
+export function askTrace(cube, moves) {
+  return ask({ cmd: 'trace', cube, moves });
 }

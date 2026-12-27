@@ -2,10 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SOLVED, applyMoves, randomScramble } from '../src/cube/model.js';
 import { checkSolution, solveWith } from '../src/cube/solve.js';
-import { loadCubejs } from './load-cubejs.js';
+import { loadSolver } from './load-cubejs.js';
 
-const Cube = loadCubejs();
-const solver = (cube) => Cube.fromString(cube).solve();
+const { engine, firstSolution } = loadSolver();
+const solver = (cube) => firstSolution(engine, cube);
 
 test('100 random scrambles are solved, and every answer is checked', async () => {
   const lengths = [];
