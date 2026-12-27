@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { averageOf5, formatTime, makeStore, cleanTimes } from '../src/timer/stats.js';
+import { averageOf5, formatTime, makeStore, cleanTimes, isRealisticTime } from '../src/timer/stats.js';
+
+function memoryStorage(init = {}) {
+  const data = new Map(Object.entries(init));
+  return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: (k) => data.delete(k) };
+}
 
 test('average of 5 drops the best and the worst', () => {
   assert.equal(averageOf5([1000, 2000, 3000, 4000]), null);
@@ -32,4 +37,14 @@ test('the store saves to storage when it can', () => {
 test('bad stored times are dropped', () => {
   assert.deepEqual(cleanTimes([1, 'x', -2, NaN, 3]), [1, 3]);
   assert.deepEqual(cleanTimes('nope'), []);
+});
+
+test('times of 24 hours or more are dropped, so a damaged 1e99 never shows', () => {
+  const day = 24 * 60 * 60 * 1000;
+  assert.deepEqual(cleanTimes([9012, 1e99, day, day - 1, Infinity, -5, '7000', 83456]), [9012, day - 1, 83456]);
+  const store = makeStore('t', () => memoryStorage({ t: JSON.stringify([1e99, 12000]) }));
+  assert.deepEqual(cleanTimes(store.read([])), [12000]);
+  assert.equal(isRealisticTime(day), false);
+  assert.equal(isRealisticTime(day - 1), true);
+  assert.equal(isRealisticTime(0), false);
 });

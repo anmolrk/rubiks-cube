@@ -2,7 +2,7 @@
 // Times are kept in localStorage; if storage is blocked they last until the page closes.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { averageOf5, cleanTimes, formatTime, makeStore } from '../timer/stats.js';
+import { averageOf5, cleanTimes, formatTime, isRealisticTime, makeStore } from '../timer/stats.js';
 import { randomScramble } from '../cube/model.js';
 
 const store = makeStore('rubiks-cube:times');
@@ -37,6 +37,7 @@ export default function Timer() {
     const ms = Math.round(performance.now() - start);
     setStart(null);
     setLast(ms);
+    if (!isRealisticTime(ms)) return; // a timer left running for a day is not a solve
     setTimes((old) => {
       const next = [...old, ms].slice(-50);
       store.write(next);

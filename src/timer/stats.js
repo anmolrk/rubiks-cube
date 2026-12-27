@@ -46,7 +46,14 @@ export function makeStore(key, getStorage = () => globalThis.localStorage) {
   };
 }
 
-/** Times as stored: an array of positive numbers, anything else dropped. */
+const DAY = 24 * 60 * 60 * 1000;
+
+/** A real solve: a positive number of milliseconds under 24 hours. */
+export function isRealisticTime(t) {
+  return typeof t === 'number' && Number.isFinite(t) && t > 0 && t < DAY;
+}
+
+/** Times as stored: an array of realistic times, anything else dropped (damaged storage, 1e99). */
 export function cleanTimes(value) {
-  return Array.isArray(value) ? value.filter((t) => Number.isFinite(t) && t > 0).slice(-50) : [];
+  return Array.isArray(value) ? value.filter(isRealisticTime).slice(-50) : [];
 }
