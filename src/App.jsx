@@ -48,7 +48,7 @@ const STATUS_TEXT = {
   idle: 'Solver starts after the page loads.',
   loading: 'Getting the solver ready in the background.',
   ready: 'Solver ready.',
-  failed: 'The solver could not start. Reload the page to try again.',
+  failed: 'The solver could not start.',
 };
 
 export default function App() {
@@ -146,7 +146,7 @@ export default function App() {
         setMessage({ tone: 'error', text: r.message });
       }
     } catch {
-      setMessage({ tone: 'error', text: 'The solver could not run. Reload the page and try again.' });
+      setMessage({ tone: 'error', text: 'The solver could not run. Press Solve it to try again.' });
     } finally {
       setBusy(false);
     }
@@ -309,6 +309,9 @@ export default function App() {
             <p id="solver-state" className={`solver-state is-${status}`}>
               <span className="dot" aria-hidden="true" />
               {STATUS_TEXT[status]}
+              {status === 'failed' && (
+                <button type="button" className="link-btn" onClick={() => { setMessage(null); startSolver(); }}>Try again</button>
+              )}
             </p>
             <div aria-live="polite" className="msg-slot">
               {message && <p className={`msg msg--${message.tone}`} role={message.tone === 'error' ? 'alert' : undefined}>{message.text}</p>}

@@ -23,19 +23,41 @@ export function onSolverStatus(fn) {
   return () => listeners.delete(fn);
 }
 
+const START_LIMIT = 15000; // the tables take a second or two; this long means it is stuck
+
+/** Something went wrong: forget this worker, so the next request (or Try again) starts a new one. */
+function failSolver(message) {
+  worker?.terminate();
+  worker = null;
+  ready = null;
+  setStatus('failed');
+  pending.forEach(({ fail }) => fail(new Error(message)));
+  pending.clear();
+}
+
 export function startSolver() {
   if (ready) return ready;
   setStatus('loading');
   ready = new Promise((resolve, reject) => {
+    let me;
     try {
-      worker = new Worker(`${import.meta.env.BASE_URL}solver/worker.js`);
+      me = new Worker(`${import.meta.env.BASE_URL}solver/worker.js`);
     } catch (err) {
+      ready = null;
       setStatus('failed');
       reject(err);
       return;
     }
-    worker.onmessage = ({ data }) => {
+    worker = me;
+    const limit = setTimeout(() => {
+      if (worker !== me) return;
+      failSolver('The solver took too long to start.');
+      reject(new Error('The solver took too long to start.'));
+    }, START_LIMIT);
+    me.onmessage = ({ data }) => {
+      if (worker !== me) return;
       if (data.cmd === 'ready') {
+        clearTimeout(limit);
         poolData = { tables: data.tables, starts: data.starts };
         setStatus('ready');
         resolve();
@@ -46,14 +68,14 @@ export function startSolver() {
         else fail(new Error(data.message));
       }
     };
-    worker.onerror = (event) => {
+    me.onerror = (event) => {
       event.preventDefault?.();
-      setStatus('failed');
+      if (worker !== me) return;
+      clearTimeout(limit);
+      failSolver('The solver stopped.');
       reject(new Error('The solver could not start.'));
-      pending.forEach(({ fail }) => fail(new Error('The solver stopped.')));
-      pending.clear();
     };
-    worker.postMessage({ cmd: 'init' });
+    me.postMessage({ cmd: 'init' });
   });
   ready.catch(() => {});
   return ready;
