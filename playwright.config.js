@@ -11,12 +11,16 @@ export default defineConfig({
   workers: 3,
   reporter: [['list']],
   use: { baseURL: `http://localhost:${PORT}/`, viewport: { width: 1280, height: 900 } },
-  webServer: {
-    command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}/`,
-    reuseExistingServer: false,
-    timeout: 60000,
-  },
+  webServer: [
+    {
+      command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
+      url: `http://localhost:${PORT}/`,
+      reuseExistingServer: false,
+      timeout: 60000,
+    },
+    // another site that frames the cube, for the iframe test
+    { command: 'node e2e/host.js', url: 'http://127.0.0.1:4388/', reuseExistingServer: false },
+  ],
   projects: [
     { name: 'chrome', use: { ...devices['Desktop Chrome'], channel: 'chrome', viewport: { width: 1280, height: 900 } } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 900 } } },
