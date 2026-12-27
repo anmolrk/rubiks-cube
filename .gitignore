@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.wrangler/
+.DS_Store
+*.log
+.env*
+.dev.vars
+
+# local AI files, never committed
+CLAUDE.md
+.claude/
