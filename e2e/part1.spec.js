@@ -53,10 +53,10 @@ test.describe('space bar', () => {
   });
 });
 
-test('no focus frame around the page after a click on an empty area and a key press', async ({ page }) => {
+test('no focus frame around the page after a click on an empty area and a key press', async ({ page, browserName }) => {
   await open(page);
-  // the skip link still works and still shows its focus
-  await page.keyboard.press('Tab');
+  // the skip link still works and still shows its focus (Safari reaches links with Option+Tab)
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
   const skip = page.getByRole('link', { name: 'Skip to the cube' });
   await expect(skip).toBeFocused();
   expect(await skip.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe('solid');

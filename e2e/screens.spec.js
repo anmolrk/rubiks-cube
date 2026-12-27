@@ -66,11 +66,13 @@ test('reduced motion: turns happen at once and nothing moves by itself', async (
   await ctx.close();
 });
 
-test('keyboard only: scramble, solve, play to the end, and the timer', async ({ page }) => {
+test('keyboard only: scramble, solve, play to the end, and the timer', async ({ page, browserName }) => {
   await open(page);
+  // Safari moves to buttons and links with Option+Tab (plain Tab only visits text fields)
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
   const focus = async (name) => {
     for (let i = 0; i < 80; i++) {
-      await page.keyboard.press('Tab');
+      await page.keyboard.press(tab);
       if (await page.evaluate((n) => document.activeElement?.getAttribute('aria-label') === n || document.activeElement?.textContent?.trim() === n, name)) return;
     }
     throw new Error(`could not reach ${name} with Tab`);

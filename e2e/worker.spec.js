@@ -66,8 +66,8 @@ test('a solver that crashes after it was ready: a clear message at once, and the
   await open(page);
   await page.evaluate(() => {
     const w = window.__workers.find((x) => !String(x.__url || '').includes('finder'));
-    w.terminate();
     w.dispatchEvent(new ErrorEvent('error', { message: 'crash' }));
+    w.terminate();
   });
   await expect(status(page)).toContainText('could not start');
   await scrambleButton(page).click();
