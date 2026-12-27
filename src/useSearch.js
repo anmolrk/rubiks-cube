@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPool } from './solver/pool.js';
 import { onSolverStatus, solverPoolData, solverStatus } from './solver/client.js';
 import { checkSolution } from './cube/solve.js';
+import { searchStatus } from './solver/status.js';
 
 export const FIRST_BUDGET = 10000;
 export const MORE_BUDGET = 30000;
@@ -39,7 +40,7 @@ export function useSearch() {
     const job = jobRef.current;
     const v = latest.current;
     if (!job || !v) return;
-    const status = v.proven ? 'proven' : v.running ? 'running' : job.reason || 'stopped';
+    const status = searchStatus(v, job);
     setSearch({
       status,
       cube: job.cube,
