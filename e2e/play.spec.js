@@ -82,7 +82,13 @@ test('a double click on Solve it gives one solution and one search', async ({ pa
 test('the player: play, pause, next, previous, speeds, any move, first, last and replay', async ({ page }) => {
   await open(page);
   await scrambleAndSolve(page);
-  const start = await cubeText(page);
+  // stop the live search first, so a shorter solution does not replace this one mid-test
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await expect(page.locator('.player-controls .icon-btn--main')).toHaveAttribute('aria-label', 'Pause');
+  await main(page).click(); // it starts by itself when the search ends: pause, back to the start
+  await page.getByRole('button', { name: /^Go to move 1,/ }).click();
+  await page.getByRole('button', { name: 'Previous move' }).click();
+  const start = await settle(page);
   const total = Number((await count(page).textContent()).split('/ ')[1]);
   await expect(page.getByRole('button', { name: 'Previous move' })).toBeDisabled();
   await page.getByRole('button', { name: 'Next move' }).click();
