@@ -1,0 +1,9 @@
+// Cloudflare Workers: serves the built site from ./dist as static files.
+// No X-Frame-Options or frame-ancestors header is set, so the portfolio's Lab can frame it.
+{
+  "name": "cube",
+  "compatibility_date": "2026-12-27",
+  "assets": {
+    "directory": "./dist"
+  }
+}
