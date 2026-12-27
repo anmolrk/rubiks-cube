@@ -15,6 +15,7 @@ import { moveLabel } from './cube/explain.js';
 import { planSolve, solveWith } from './cube/solve.js';
 import { askSolver, askTrace, onSolverStatus, solverStatus, startSolver } from './solver/client.js';
 import { makeStore } from './timer/stats.js';
+import { timerPresence } from './timer/presence.js';
 import { watchTheme } from './theme.js';
 
 const REPO = 'https://github.com/anmolrk/rubiks-cube';
@@ -23,6 +24,8 @@ const TURN_MS = 230;
 const SCRAMBLE_MS = 75;
 const FACE_KEYS = { KeyR: 'R', KeyL: 'L', KeyU: 'U', KeyD: 'D', KeyF: 'F', KeyB: 'B' };
 const ENDED = new Set(['proven', 'timeup', 'stopped', 'failed']);
+// keys go to these elements themselves (a focused button keeps its own space bar)
+const OWN_KEYS = 'input, select, textarea, button, a, [contenteditable], [role="radio"], [role="button"]';
 
 function useReducedMotion() {
   const query = '(prefers-reduced-motion: reduce)';
@@ -208,6 +211,22 @@ export default function App() {
     );
     return () => clearTimeout(t);
   }, [solution, queue.length, speed, reduced, dispatch, dur]);
+
+  // space plays or pauses the solution, unless the timer takes it (running, or in view)
+  const playRef = useRef(null);
+  playRef.current = solution ? () => play(!solution.playing) : null;
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.code !== 'Space' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.defaultPrevented || timerPresence.running || timerPresence.inView()) return;
+      if (!playRef.current || document.querySelector('dialog[open]')) return;
+      if (e.target.closest?.(OWN_KEYS)) return;
+      e.preventDefault();
+      playRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   // keys R L U D F B turn a face, with Shift for the reverse turn
   useEffect(() => {

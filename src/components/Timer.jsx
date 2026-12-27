@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { averageOf5, cleanTimes, formatTime, isRealisticTime, makeStore } from '../timer/stats.js';
 import { randomScramble } from '../cube/model.js';
+import { timerPresence } from '../timer/presence.js';
 
 const store = makeStore('rubiks-cube:times');
 const SHOWN = 12;
@@ -26,7 +27,15 @@ export default function Timer() {
     return () => cancelAnimationFrame(id);
   }, [start]);
 
+  // the clock's place on screen decides whether space starts it
+  useEffect(() => {
+    timerPresence.clock = clockRef.current;
+    return () => { timerPresence.clock = null; };
+  }, []);
+  useEffect(() => () => { timerPresence.running = false; }, []);
+
   const toggle = useCallback(() => {
+    timerPresence.running = start == null;
     if (start == null) {
       const t = performance.now();
       setStart(t);
@@ -46,7 +55,7 @@ export default function Timer() {
     setScramble(randomScramble(20).join(' '));
   }, [start]);
 
-  const reset = () => { setStart(null); setLast(null); };
+  const reset = () => { timerPresence.running = false; setStart(null); setLast(null); };
   // two taps instead of window.confirm, which a sandboxed frame may block
   const [confirming, setConfirming] = useState(false);
   useEffect(() => {
@@ -62,14 +71,19 @@ export default function Timer() {
     reset();
   };
 
-  // space bar anywhere on the page, unless focus is on something that uses space itself
+  // space bar: a running timer always stops; a stopped one starts only when the clock is in
+  // view and focus is not on something that uses space itself. Otherwise space belongs to the
+  // solution player (App.jsx). preventDefault tells App that the timer took this press.
   useEffect(() => {
     const onKey = (e) => {
       if (e.code !== 'Space' && e.key !== ' ') return;
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
       if (document.querySelector('dialog[open]')) return;
-      const target = e.target;
-      if (target !== clockRef.current && isTyping(target)) return;
+      if (!timerPresence.running) {
+        const target = e.target;
+        if (target !== clockRef.current && isTyping(target)) return;
+        if (target !== clockRef.current && !timerPresence.inView()) return;
+      }
       e.preventDefault();
       toggle();
     };
