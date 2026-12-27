@@ -4,7 +4,7 @@
 //             queue[0].before and turns that layer, then drops it
 //   history   what Undo can take back: { move } or { cube } (the state before a jump)
 //   solution  { moves, start, info, index, playing }: index = how many moves are done,
-//             info = the search result (proven, positions, ms, tried, split, trace)
+//             info = the first search (positions, ms, views) and the maths (split, trace)
 
 import { useCallback, useReducer } from 'react';
 import { SOLVED, applyMove, applyMoves, inverseMove, randomScramble } from './cube/model.js';
@@ -53,6 +53,18 @@ function reducer(state, a) {
     case 'solution':
       if (a.start !== state.cube) return state; // the cube changed while the solver worked
       return { ...state, solution: { moves: a.moves, start: a.start, info: a.info || {}, index: 0, playing: a.play } };
+    case 'replace': {
+      // a shorter solution of the same cube: start again from the scrambled cube
+      const s = state.solution;
+      if (!s || s.start !== a.start) return state;
+      return { ...state, cube: s.start, queue: [], solution: { ...s, moves: a.moves, info: a.info, index: 0, playing: a.play } };
+    }
+    case 'trace': {
+      // the maths numbers arrive later than a replaced solution; only for the moves on screen
+      const s = state.solution;
+      if (!s || s.start !== a.start || s.moves.join(' ') !== a.moves.join(' ')) return state;
+      return { ...state, solution: { ...s, info: { ...s.info, split: a.split, trace: a.trace } } };
+    }
     case 'step': {
       const s = state.solution;
       if (!s) return state;

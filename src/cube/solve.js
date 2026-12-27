@@ -26,7 +26,7 @@ export function checkSolution(cube, answer) {
 }
 
 /** The whole path with a solver function. It may return (or resolve to) a string of moves,
-    or the worker's search result { moves, proven, positions, ms, tried, split, trace }. */
+    or the worker's first solution { moves, views, positions, ms, split, trace }. */
 export async function solveWith(cube, solver) {
   const plan = planSolve(cube);
   if (plan.status !== 'ask') return plan;
@@ -35,5 +35,5 @@ export async function solveWith(cube, solver) {
   const moves = checkSolution(cube, result.moves);
   if (!moves) return { status: 'wrong', message: 'The solver gave an answer that does not solve this cube, so it is not shown.' };
   const { moves: _text, ...info } = result;
-  return { status: 'ok', moves, info: { proven: false, ...info } };
+  return { status: 'ok', moves, info };
 }

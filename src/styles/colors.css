@@ -90,6 +90,10 @@
   --error: #B42318;
   --error-soft: color-mix(in srgb, #B42318 9%, var(--p-surface));
   --ok: #157F3B;
+  /* live search scale: lengths ruled out, and the best solution and longer */
+  --scale-track: var(--surface-2);
+  --scale-out: color-mix(in srgb, var(--text-muted) 55%, var(--p-surface));
+  --scale-best: var(--accent);
 }
 :root[data-theme='dark'] {
   color-scheme: dark;

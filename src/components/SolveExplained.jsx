@@ -15,6 +15,8 @@ export function phaseSplit(moves) {
   return 0;
 }
 
+import { seconds } from './SearchPanel.jsx';
+
 const n = (x) => x.toLocaleString('en-US');
 const list = (moves) => moves.join(' ');
 const turns = (k) => (k === 1 ? 'One turn' : `${k} turns`);
@@ -26,19 +28,22 @@ function time(ms) {
   return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} seconds`;
 }
 
-/** The lengths tried, with runs of "none" joined: at most 0 to 11 moves: none exists */
-function triedLines(tried) {
+/** The pool's log as lines. Lengths ruled out one after another are joined into one line. */
+export function timelineLines(log) {
   const lines = [];
-  for (let k = 0; k < tried.length; k++) {
-    const t = tried[k];
-    let last = t;
-    if (t.result === 'none') {
-      while (tried[k + 1]?.result === 'none' && tried[k + 1].depth === last.depth + 1) last = tried[++k];
+  for (let k = 0; k < log.length; k++) {
+    const e = log[k];
+    if (e.type === 'ruledOut') {
+      let last = e;
+      while (log[k + 1]?.type === 'ruledOut') last = log[++k];
+      lines.push({ ms: last.ms, text: `ruled out: ${last.length === 0 ? '0 moves' : `${last.length} moves or fewer`}` });
+    } else if (e.type === 'first') {
+      lines.push({ ms: e.ms, text: `first solution, ${e.length} move${e.length === 1 ? '' : 's'}` });
+    } else if (e.type === 'shorter') {
+      lines.push({ ms: e.ms, text: `${e.length} move${e.length === 1 ? '' : 's'}` });
+    } else if (e.type === 'proven') {
+      lines.push({ ms: e.ms, text: `proven: ${e.length} move${e.length === 1 ? ' is' : 's is'} the shortest` });
     }
-    const span = last === t ? `${t.depth}` : `${t.depth} to ${last.depth}`;
-    const what = t.result === 'found' ? 'found one' : t.result === 'none' ? 'none exists' : 'ran out of time';
-    const head = t.depth === 22 && t.result !== 'none' ? 'a normal solution (at most 22 moves)' : `at most ${span} move${span === '1' ? '' : 's'}`;
-    lines.push(`${head}: ${what}`);
   }
   return lines;
 }
@@ -61,7 +66,7 @@ function Row({ i, move, cells, current, onGoto, label }) {
   );
 }
 
-export default function SolveExplained({ solution, onGoto }) {
+export default function SolveExplained({ solution, search, onGoto }) {
   const [maths, setMaths] = useState(false);
   const { moves, start, index, info = {} } = solution;
   const total = moves.length;
@@ -69,8 +74,9 @@ export default function SolveExplained({ solution, onGoto }) {
   const p1 = moves.slice(0, split);
   const p2 = moves.slice(split);
   const trace = info.trace?.length === total + 1 ? info.trace : null;
-  const tried = info.tried || [];
-  const fullySearched = tried.filter((t) => t.result === 'none').map((t) => t.depth);
+  const live = search?.cube === start && search.log?.length ? search : null;
+  const low = live ? live.ruledOut + 1 : null;
+  const high = live ? live.best.length : null;
 
   return (
     <details className="card explain">
@@ -161,23 +167,43 @@ export default function SolveExplained({ solution, onGoto }) {
         <section>
           <h3>The search</h3>
           <p>
-            The solver checked {info.positions != null ? n(info.positions) : 'some'} positions in {time(info.ms)}.{' '}
-            {info.proven
-              ? `This is the shortest possible solution: ${total} move${total === 1 ? '' : 's'}.`
-              : 'This is the best solution found in 1 second. A shorter one may exist.'}
+            The quick answer came after checking {info.positions != null ? n(info.positions) : 'some'} positions
+            in {time(info.ms)}. It is quick because each phase is kept short, but the shortest way through two phases
+            is not always the shortest way overall. So the page keeps searching.
+          </p>
+          {live && (
+            <ol className="explain-timeline">
+              {timelineLines(live.log).map((l, k) => (
+                <li key={k}><span className="mono">{seconds(l.ms)}</span> {l.text}</li>
+              ))}
+            </ol>
+          )}
+          <p>
+            Two searches run side by side. One looks for shorter solutions with the same two phases, starting from
+            6 sides of the cube: held 3 ways, and the same 3 for the moves played backwards. Each side gives a
+            different start, and one of them often leads to a shorter answer. The other search rules lengths out:
+            a length is ruled out when every way of making that many moves was checked and none solves the cube.
           </p>
           <p>
-            It can skip most positions because its tables say how many moves are needed at least. When that is more
-            than the moves left, the whole branch is skipped.
+            It can skip most of those ways because its tables say how many moves are needed at least. When the
+            two searches meet, the solution is proven to be the shortest.
           </p>
-          {maths && tried.length > 0 && (
+          {maths && (
             <>
               <p className="explain-maths">
-                Lengths tried, in order{fullySearched.length ? ` (up to ${Math.max(...fullySearched)} moves was searched completely)` : ''}:
+                Lower limit ≤ shortest ≤ upper limit
+                {live ? `: ${low} ≤ shortest ≤ ${high}` : ''}. The lower limit is one more than the longest length
+                ruled out, the upper limit is the best solution found. Proven means the two are equal.
               </p>
-              <ul className="explain-tried">
-                {triedLines(tried).map((line, k) => <li key={k}>{line}</li>)}
-              </ul>
+              <p className="explain-maths">
+                There are 18 turns, but turning the same side twice in a row is never useful, and two opposite sides
+                need only one order. That leaves about 13.3 useful moves at each step, so each length is about 13
+                times more work than the one before.
+              </p>
+              <p className="explain-maths">
+                The rule for cutting a branch: if the table says at least h moves are needed and fewer than h moves
+                are left, stop there.
+              </p>
             </>
           )}
         </section>

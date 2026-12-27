@@ -1,17 +1,19 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Cube3D from './components/Cube3D.jsx';
 import MovePad from './components/MovePad.jsx';
 import SolutionPlayer, { SPEEDS } from './components/SolutionPlayer.jsx';
-import SolveExplained from './components/SolveExplained.jsx';
+import SolveExplained, { phaseSplit } from './components/SolveExplained.jsx';
+import SearchPanel from './components/SearchPanel.jsx';
 import CubeEditor from './components/CubeEditor.jsx';
 import Timer from './components/Timer.jsx';
 import HowItWorks from './components/HowItWorks.jsx';
 import { Icon } from './components/Icon.jsx';
 import { useCube } from './useCube.js';
+import { useSearch } from './useSearch.js';
 import { SOLVED, isSolved } from './cube/model.js';
 import { moveLabel } from './cube/explain.js';
 import { planSolve, solveWith } from './cube/solve.js';
-import { askSolver, onSolverStatus, solverStatus, startSolver } from './solver/client.js';
+import { askSolver, askTrace, onSolverStatus, solverStatus, startSolver } from './solver/client.js';
 import { makeStore } from './timer/stats.js';
 import { watchTheme } from './theme.js';
 
@@ -20,6 +22,7 @@ const prefs = makeStore('rubiks-cube:letters');
 const TURN_MS = 230;
 const SCRAMBLE_MS = 75;
 const FACE_KEYS = { KeyR: 'R', KeyL: 'L', KeyU: 'U', KeyD: 'D', KeyF: 'F', KeyB: 'B' };
+const ENDED = new Set(['proven', 'timeup', 'stopped', 'failed']);
 
 function useReducedMotion() {
   const query = '(prefers-reduced-motion: reduce)';
@@ -54,6 +57,11 @@ export default function App() {
 
   const dur = useCallback((ms) => (reduced ? 0 : ms), [reduced]);
   const { cube, queue, solution, history } = state;
+  const { search, start: startSearch, stop: stopSearch, keep: keepSearching, cancel: cancelSearch } = useSearch();
+  const cubeRef = useRef(cube);
+  cubeRef.current = cube;
+  // play by itself once the search ends, unless Play was pressed first
+  const autoplay = useRef(null);
 
   useEffect(() => watchTheme(setEmbed), []);
 
@@ -95,10 +103,15 @@ export default function App() {
     if (top < 0 || top > window.innerHeight * 0.3) el.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
   };
 
+  const play = (playing) => {
+    if (playing) autoplay.current = null;
+    dispatch({ type: 'play', playing });
+    if (playing) showCube();
+  };
+
   const solve = async () => {
     if (solution) {
-      dispatch({ type: 'play', playing: true });
-      showCube();
+      play(true);
       return;
     }
     const plan = planSolve(cube);
@@ -115,9 +128,12 @@ export default function App() {
     try {
       const r = await solveWith(cube, askSolver);
       if (r.status === 'ok') {
-        dispatch({ type: 'solution', moves: r.moves, info: r.info, start: cube, play: true });
+        if (cubeRef.current !== cube) return; // the cube changed while the solver worked
+        const { views, ...info } = r.info;
+        dispatch({ type: 'solution', moves: r.moves, info, start: cube, play: false });
+        autoplay.current = cube;
+        startSearch(cube, views, r.moves, info.positions || 0);
         setMessage(null);
-        showCube();
       } else {
         setMessage({ tone: 'error', text: r.message });
       }
@@ -127,6 +143,55 @@ export default function App() {
       setBusy(false);
     }
   };
+
+  // a search belongs to one cube: a turn, Scramble, Undo, Reset or a new cube ends it
+  const searching = search.status !== 'idle';
+  useEffect(() => {
+    if (searching && solution?.start !== search.cube) cancelSearch();
+  }, [searching, solution?.start, search.cube, cancelSearch]);
+
+  // a shorter solution: shown at once while the player is untouched, otherwise offered
+  const best = search.cube && solution?.start === search.cube ? search.best : null;
+  const untouched = solution && solution.index === 0 && !solution.playing;
+  const better = best && solution && best.length < solution.moves.length ? best : null;
+  useEffect(() => {
+    if (!better || !untouched) return;
+    dispatch({ type: 'replace', start: solution.start, moves: better, info: { ...solution.info, split: phaseSplit(better), trace: null }, play: false });
+    askTrace(solution.start, better).then(
+      (t) => dispatch({ type: 'trace', start: solution.start, moves: better, ...t }),
+      () => {},
+    );
+  }, [better, untouched, solution, dispatch]);
+
+  // when the search ends, play the best solution (proven in a moment = plays at once)
+  useEffect(() => {
+    if (!solution || autoplay.current !== solution.start || better) return;
+    if (!ENDED.has(search.status) || search.cube !== solution.start) return;
+    autoplay.current = null;
+    if (untouched) play(true);
+  });
+
+  const useBetter = () => {
+    if (!better) return;
+    autoplay.current = null;
+    dispatch({ type: 'replace', start: solution.start, moves: better, info: { ...solution.info, split: phaseSplit(better), trace: null }, play: true });
+    showCube();
+    askTrace(solution.start, better).then(
+      (t) => dispatch({ type: 'trace', start: solution.start, moves: better, ...t }),
+      () => {},
+    );
+  };
+
+  const openEditor = () => {
+    autoplay.current = null;
+    stopSearch();
+    setEditing(true);
+  };
+
+  const quality = !solution ? null
+    : search.status === 'proven' && best?.length === solution.moves.length ? { proven: true, label: 'Shortest possible' }
+      : search.first && solution.moves.length < search.first.length ? { proven: false, label: `Best found: ${solution.moves.length} moves` }
+        : { proven: false, label: `Quick answer: ${solution.moves.length} move${solution.moves.length === 1 ? '' : 's'}` };
 
   // play the solution: one move after another, waiting for each animation
   useEffect(() => {
@@ -208,7 +273,7 @@ export default function App() {
               <button type="button" className="btn btn--primary btn--lg" onClick={solve} disabled={busy} aria-describedby="solver-state">
                 {busy ? 'Solving...' : 'Solve it'}
               </button>
-              <button type="button" className="btn btn--secondary btn--lg" onClick={() => setEditing(true)}>
+              <button type="button" className="btn btn--secondary btn--lg" onClick={openEditor}>
                 <Icon name="edit" /> Enter my own cube
               </button>
             </div>
@@ -222,14 +287,20 @@ export default function App() {
             {solution && (
               <SolutionPlayer
                 solution={solution}
+                quality={quality}
+                better={better && !untouched ? better : null}
+                onUseBetter={useBetter}
                 speed={speed}
                 onSpeed={setSpeed}
-                onStep={(dir) => dispatch({ type: 'step', dir, duration: dur(TURN_MS) })}
-                onPlay={(playing) => dispatch({ type: 'play', playing })}
-                onGoto={(index) => dispatch({ type: 'goto', index })}
+                onStep={(dir) => { autoplay.current = null; dispatch({ type: 'step', dir, duration: dur(TURN_MS) }); }}
+                onPlay={play}
+                onGoto={(index) => { autoplay.current = null; dispatch({ type: 'goto', index }); }}
               />
             )}
-            {solution && <SolveExplained solution={solution} onGoto={(index) => dispatch({ type: 'goto', index })} />}
+            {solution && search.cube === solution.start && (
+              <SearchPanel key={solution.start} search={search} onStop={stopSearch} onKeep={keepSearching} />
+            )}
+            {solution && <SolveExplained solution={solution} search={search} onGoto={(index) => { autoplay.current = null; dispatch({ type: 'goto', index }); }} />}
           </div>
 
           <div className="hero-controls">

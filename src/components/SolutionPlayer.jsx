@@ -9,7 +9,8 @@ export const SPEEDS = [
   ['fast', 'Fast', 220],
 ];
 
-export default function SolutionPlayer({ solution, speed, onSpeed, onStep, onPlay, onGoto }) {
+/** quality: { proven, label } for the badge; better: a shorter solution found while this one plays */
+export default function SolutionPlayer({ solution, quality, better, onUseBetter, speed, onSpeed, onStep, onPlay, onGoto }) {
   const { moves, index, playing } = solution;
   const done = index >= moves.length;
   const current = index > 0 ? index - 1 : -1;
@@ -35,9 +36,7 @@ export default function SolutionPlayer({ solution, speed, onSpeed, onStep, onPla
         <h2 className="player-title">
           Solution <span className="player-count">{Math.min(index, moves.length)} / {moves.length}</span>
         </h2>
-        <span className={`quality${solution.info?.proven ? ' is-proven' : ''}`}>
-          {solution.info?.proven ? 'Shortest possible' : 'Best found in 1 second'}
-        </span>
+        <span className={`quality${quality.proven ? ' is-proven' : ''}`}>{quality.label}</span>
         <div className="seg" role="radiogroup" aria-label="Speed">
           {SPEEDS.map(([id, label]) => (
             <button
@@ -53,6 +52,15 @@ export default function SolutionPlayer({ solution, speed, onSpeed, onStep, onPla
           ))}
         </div>
       </div>
+
+      {better && (
+        <p className="better">
+          <span>{better.length} moves found.</span>
+          <button type="button" className="btn btn--secondary btn--sm" onClick={onUseBetter} aria-label={`Use it: play the ${better.length} move solution from the scrambled cube`}>
+            Use it
+          </button>
+        </p>
+      )}
 
       {moves.length > 0 && (
         <p className="phase-legend">

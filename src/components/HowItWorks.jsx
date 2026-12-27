@@ -41,9 +41,9 @@ export default function HowItWorks({ cube }) {
           </p>
           <p>
             Both phases look moves up in large tables. Building those tables takes a second or two, so it happens in
-            the background while the page loads. The page first tries 0 moves, then 1, then 2, and so on: the first
-            answer found that way is the shortest possible. If that takes too long, it takes a normal answer and keeps
-            asking for one move less for about a second. A well-scrambled cube usually gets about 20 moves.
+            the background while the page loads. The first answer comes in a few milliseconds, usually about 20
+            moves for a well-scrambled cube. Then several workers keep going: one search looks for shorter answers,
+            another rules out short lengths one by one. When they meet, the answer is proven to be the shortest.
           </p>
         </article>
 
