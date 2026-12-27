@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Cube3D from './components/Cube3D.jsx';
 import MovePad from './components/MovePad.jsx';
 import SolutionPlayer, { SPEEDS } from './components/SolutionPlayer.jsx';
+import SolveExplained from './components/SolveExplained.jsx';
 import CubeEditor from './components/CubeEditor.jsx';
 import Timer from './components/Timer.jsx';
 import HowItWorks from './components/HowItWorks.jsx';
@@ -228,6 +229,7 @@ export default function App() {
                 onGoto={(index) => dispatch({ type: 'goto', index })}
               />
             )}
+            {solution && <SolveExplained solution={solution} onGoto={(index) => dispatch({ type: 'goto', index })} />}
           </div>
 
           <div className="hero-controls">
