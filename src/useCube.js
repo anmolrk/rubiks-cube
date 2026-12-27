@@ -88,8 +88,6 @@ function reducer(state, a) {
       if (restart) return { ...state, cube: s.start, queue: [], solution: { ...s, index: 0, playing: true } };
       return { ...state, solution: { ...s, playing: a.playing } };
     }
-    case 'clearSolution':
-      return { ...state, solution: null };
     default:
       return state;
   }
